@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { fromBase64, toBase64 } from "./base64";
+import { Collab } from "./collab";
 
 export type SaveReply = { saved: boolean; rev: number; state?: string | null };
 type Backup = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -13,16 +14,20 @@ type Options = {
   onStatus?: (status: "saved" | "saving" | "error") => void;
 };
 
-const IDLE_MS = 1500;
-const MAX_WAIT_MS = 5000;
+/** How long to wait for a pause, and at most, before saving. */
+const OWN = { idle: 1500, max: 5000 };
+/** Edits by the other person are normally saved by them. This is the safety net. */
+const RECEIVED = { idle: 8000, max: 20000 };
 
 /**
  * Saves the whole document after edits, plus a copy in this browser until the
- * server confirms. Each person saves only after their own edits.
+ * server confirms. Whoever typed saves first; the other side saves later in case
+ * the author left before their own save finished.
  */
 export class Snapshots {
   private rev = 0;
   private dirtySince = 0;
+  private saveAt = Infinity;
   private version = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running: Promise<void> | null = null;
@@ -56,15 +61,29 @@ export class Snapshots {
   }
 
   private onUpdate = (_: Uint8Array, origin: unknown) => {
-    // Only this person's own edits: "remote" and channel updates are theirs to save.
-    if (origin === "remote" || origin === "seed" || (typeof origin === "object" && origin !== null && "receive" in origin)) return;
+    // "remote" came from the server and "seed" can be rebuilt by anyone.
+    if (origin === "remote" || origin === "seed") return;
+    const received = origin instanceof Collab;
     this.version++;
     this.dirtySince ||= Date.now();
     this.keepBackup();
-    if (this.timer) clearTimeout(this.timer);
-    const wait = Math.min(IDLE_MS, Math.max(0, this.dirtySince + MAX_WAIT_MS - Date.now()));
-    this.timer = setTimeout(() => void this.flush().catch(() => {}), wait);
+    if (!received) this.o.onStatus?.("saving");
+    const { idle, max } = received ? RECEIVED : OWN;
+    const now = Date.now();
+    const next = Math.min(now + idle, Math.max(now, this.dirtySince + max));
+    // An edit of mine that is due soon is not postponed by one I receive.
+    this.schedule(received ? Math.min(next, this.saveAt) : next);
   };
+
+  private schedule(at: number) {
+    if (this.timer) clearTimeout(this.timer);
+    this.saveAt = at;
+    this.timer = setTimeout(() => void this.flush().catch(() => {}), Math.max(0, at - Date.now()));
+  }
+
+  async flushIfDirty() {
+    if (this.dirtySince) await this.flush().catch(() => {});
+  }
 
   private keepBackup() {
     try {
@@ -83,6 +102,8 @@ export class Snapshots {
   }
 
   private async saveLoop() {
+    if (this.timer) clearTimeout(this.timer);
+    this.saveAt = Infinity;
     this.o.onStatus?.("saving");
     try {
       for (let attempt = 0; attempt < 6; attempt++) {
@@ -94,18 +115,21 @@ export class Snapshots {
           if (reply.state) Y.applyUpdate(this.o.doc, fromBase64(reply.state), "remote");
           continue;
         }
-        if (version === this.version) {
-          this.dirtySince = 0;
-          this.o.backup.removeItem(this.o.backupKey);
-          this.o.onStatus?.("saved");
+        if (version !== this.version) {
+          // More was typed while this save was on its way. It gets its own save.
+          this.dirtySince = Date.now();
+          this.schedule(Date.now() + OWN.idle);
           return;
         }
+        this.dirtySince = 0;
+        this.o.backup.removeItem(this.o.backupKey);
+        this.o.onStatus?.("saved");
+        return;
       }
       throw new Error("Could not save: too many conflicts");
     } catch (error) {
       this.o.onStatus?.("error");
-      if (this.timer) clearTimeout(this.timer);
-      this.timer = setTimeout(() => void this.flush().catch(() => {}), MAX_WAIT_MS);
+      this.schedule(Date.now() + OWN.max);
       throw error;
     }
   }

@@ -263,6 +263,18 @@ describe("snapshots", () => {
     expect(a.backup.size()).toBe(0); // the local copy is removed once saved
   });
 
+  it("saves the other person's last edit if they leave before saving it", async () => {
+    const db = server();
+    const a = await person(db), b = await person(db);
+    const collab = new Collab({ doc: b.doc, awareness: new Awareness(b.doc), send: () => true, saveLarge: async () => {}, loadSnapshot: async () => {}, peerUser: () => ({ name: "", color: "", colorLight: "" }) });
+    a.text.insert(0, "typed, then closed the tab");
+    collab.receive("a", { t: "edit", n: 1, u: btoa(String.fromCharCode(...Y.encodeStateAsUpdate(a.doc))) });
+    a.snaps.destroy();
+    expect(db.text()).toBe("");
+    await b.snaps.flushIfDirty(); // the room calls this when someone leaves
+    expect(db.text()).toBe("typed, then closed the tab");
+  });
+
   it("retries after a failed save", async () => {
     const db = server();
     let down = true;
@@ -272,6 +284,22 @@ describe("snapshots", () => {
     down = false;
     await vi.advanceTimersByTimeAsync(6000);
     expect(db.text()).toBe("keep me");
+  });
+
+  it("saves calmly when typing continues during slow saves", async () => {
+    const db = server();
+    let saves = 0;
+    const statuses: string[] = [];
+    const doc = new Y.Doc();
+    const slow = async (s: string, r: number) => { saves++; await new Promise((f) => setTimeout(f, 400)); return db.save(s, r); };
+    const snaps = new Snapshots({ doc, load: db.load, save: slow, backup: storage(), backupKey: "k", onStatus: (s) => statuses.push(s) });
+    await snaps.start();
+    for (let i = 0; i < 200; i++) { doc.getText("t").insert(0, "x"); await vi.advanceTimersByTimeAsync(100); }
+    expect(saves).toBeLessThan(15); // 20 seconds of typing
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(db.text()).toHaveLength(200);
+    expect(statuses).not.toContain("error");
+    expect(statuses.at(-1)).toBe("saved");
   });
 
   it("saves at least every few seconds during nonstop typing", async () => {

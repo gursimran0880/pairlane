@@ -50,3 +50,33 @@ export function runTests(code: string, functionName: string, tests: TestCase[], 
     document.body.append(frame);
   });
 }
+
+/** Rebuilds a report that arrived from the other person, keeping only known fields. */
+export function cleanReport(raw: unknown, testCount: number): RunReport | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (r.outcome !== "done" && r.outcome !== "timeout" && r.outcome !== "error") return null;
+  const text = (v: unknown) => (typeof v === "string" ? v.slice(0, 2000) : undefined);
+  const list = (v: unknown) => (Array.isArray(v) ? v : []);
+  return {
+    outcome: r.outcome,
+    message: text(r.message),
+    running: Number.isInteger(r.running) ? Number(r.running) : -1,
+    results: Array.from({ length: testCount }, (_, i) => {
+      const t = list(r.results)[i] as Record<string, unknown> | null | undefined;
+      if (typeof t !== "object" || t === null) return null;
+      return { pass: t.pass === true, actual: text(t.actual), error: text(t.error), ms: Number.isFinite(t.ms) ? Number(t.ms) : 0 };
+    }),
+    logs: list(r.logs).slice(0, 100).map((l) => ({
+      level: l?.level === "warn" || l?.level === "error" ? l.level : "log",
+      text: text(l?.text) ?? "",
+    })),
+  };
+}
+
+/** Trims a report so it fits comfortably in one broadcast. */
+export function shareable(report: RunReport): RunReport {
+  let room = 20_000;
+  const logs = report.logs.slice(0, 100).filter((l) => (room -= l.text.length) > 0);
+  return { ...report, logs };
+}
