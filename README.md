@@ -1,5 +1,7 @@
 # Pairlane
 
+[![CI](https://github.com/gursimran0880/pairlane/actions/workflows/ci.yml/badge.svg)](https://github.com/gursimran0880/pairlane/actions/workflows/ci.yml)
+
 Live coding interviews in one browser tab: a two-person video call, chat, and a shared code editor with tests that run in the browser.
 
 **Status:** works on a hosted Supabase project, with the site running locally. Not deployed yet. See [What has been tested](#what-has-been-tested).
@@ -90,8 +92,9 @@ Between two different networks: **not measured yet.**
 - 342 unit and database tests, including 300 random patterns of lost, repeated and late messages. (A separate run of 2,000 patterns also passed.)
 - 21 browser tests against the local stand-in, with Chrome and Edge as the two people: editing, refresh, offline work, chat, roles, a call with real moving video and audible sound from simulated devices, a blocked call, and attempts to escape the code sandbox.
 - The 9 room and call tests also passed against hosted Supabase, on one laptop.
+- All of these also pass on GitHub Actions, where the room, call and database tests run again on a fresh copy of Supabase in Docker.
 
-Not tested yet: GitHub sign-in, a run of the scheduled daily cleanup (it is installed and active), the GitHub Actions workflow, a deployed site, two different networks, a real phone, Safari, and Firefox.
+Not tested yet: GitHub sign-in, a run of the scheduled daily cleanup (it is installed and active), a deployed site, two different networks, a real phone, Safari, and Firefox.
 
 ## Known limits
 
