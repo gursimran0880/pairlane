@@ -4,7 +4,7 @@
 
 Live coding interviews in one browser tab: a two-person video call, chat, and a shared code editor with tests that run in the browser.
 
-**Status:** works on a hosted Supabase project, with the site running locally. Not deployed yet. See [What has been tested](#what-has-been-tested).
+**Live:** https://pairlane-beta.vercel.app (choose "Try it now"; no sign-up). Calls between two different networks are not tested yet. See [What has been tested](#what-has-been-tested).
 
 ## The problem
 
@@ -70,18 +70,18 @@ GitHub Actions runs these, and repeats the security and room tests on the real S
 
 ## Measured results
 
-Measured on 28 December 2026 with `npm run measure`: a production build, with Chrome and Edge as the two people **on one Windows laptop**.
+Measured on 28 December 2026 with `npm run measure`: the live site and a local build, with Chrome and Edge as the two people **on one Windows laptop**.
 
-- **Hosted Supabase:** edits and call setup travel over the internet to Supabase and back. The video itself stays inside the laptop, so this does not show call quality between two networks.
+- **Live site:** edits and call setup travel over the internet to Supabase (in Ireland) and back. The video itself stays inside the laptop, so this does not show call quality between two networks.
 - **Local stand-in:** no internet at all. This is the cost of the code alone.
 
-| | Hosted: middle | Hosted: 95th percentile | Samples | Local: middle | Local: 95th percentile | Samples |
+| | Live: middle | Live: 95th percentile | Samples | Local: middle | Local: 95th percentile | Samples |
 |---|---|---|---|---|---|---|
-| One key to the other screen | 123 ms | 132 ms | 40 | 11 ms | 19 ms | 40 |
-| Steady typing to the other screen, including grouping | 220 ms | 314 ms | 150 | 110 ms | 201 ms | 150 |
-| Call connects, one joins after the other | 300 ms | 350 ms | 14 | 76 ms | 95 ms | 18 |
-| Call connects, both join at once | 273 ms | 300 ms | 16 | 98 ms | 130 ms | 20 |
-| First call after opening the browser | 884 ms | | 1 | 1952 ms | | 1 |
+| One key to the other screen | 123 ms | 129 ms | 40 | 11 ms | 19 ms | 40 |
+| Steady typing to the other screen, including grouping | 226 ms | 316 ms | 150 | 110 ms | 201 ms | 150 |
+| Call connects, one joins after the other | 302 ms | 316 ms | 14 | 76 ms | 95 ms | 18 |
+| Call connects, both join at once | 311 ms | 347 ms | 16 | 98 ms | 130 ms | 20 |
+| First call after opening the browser | 1300 ms | | 1 | 1952 ms | | 1 |
 
 The first-call row is a single sample each and varies a lot between runs.
 
@@ -93,8 +93,9 @@ Between two different networks: **not measured yet.**
 - 21 browser tests against the local stand-in, with Chrome and Edge as the two people: editing, refresh, offline work, chat, roles, a call with real moving video and audible sound from simulated devices, a blocked call, and attempts to escape the code sandbox.
 - The 9 room and call tests also passed against hosted Supabase, on one laptop.
 - All of these also pass on GitHub Actions, where the room, call and database tests run again on a fresh copy of Supabase in Docker.
+- On the live site: the 10 code sandbox tests in Chrome and Edge, and 5 of the room and call tests.
 
-Not tested yet: GitHub sign-in, a run of the scheduled daily cleanup (it is installed and active), a deployed site, two different networks, a real phone, Safari, and Firefox.
+Not tested yet: GitHub sign-in, a run of the scheduled daily cleanup (it is installed and active), two different networks, a real phone, Safari, and Firefox.
 
 ## Known limits
 
