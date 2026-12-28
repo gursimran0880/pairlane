@@ -2,7 +2,7 @@
 
 Live coding interviews in one browser tab: a two-person video call, chat, and a shared code editor with tests that run in the browser.
 
-**Status:** works locally against a stand-in for Supabase. Not yet run on a hosted Supabase project or deployed. See [What has been tested](#what-has-been-tested).
+**Status:** works on a hosted Supabase project, with the site running locally. Not deployed yet. See [What has been tested](#what-has-been-tested).
 
 ## The problem
 
@@ -68,24 +68,30 @@ GitHub Actions runs these, and repeats the security and room tests on the real S
 
 ## Measured results
 
-Measured on 28 December 2026 with `npm run measure`: Chrome and Edge on one Windows laptop, **with the local stand-in for Supabase**. They show the cost of this code alone. They do not include internet delay.
+Measured on 28 December 2026 with `npm run measure`: a production build, with Chrome and Edge as the two people **on one Windows laptop**.
 
-| | Middle | 95th percentile | Samples |
-|---|---|---|---|
-| One key to the other screen | 11 ms | 19 ms | 40 |
-| Steady typing to the other screen, including grouping | 110 ms | 201 ms | 150 |
-| Call connects, one joins after the other | 76 ms | 95 ms | 18 |
-| Call connects, both join at once | 98 ms | 130 ms | 20 |
-| First call after opening the browser | 1952 ms | | 1 |
+- **Hosted Supabase:** edits and call setup travel over the internet to Supabase and back. The video itself stays inside the laptop, so this does not show call quality between two networks.
+- **Local stand-in:** no internet at all. This is the cost of the code alone.
 
-Results over the internet with hosted Supabase: **not measured yet.**
+| | Hosted: middle | Hosted: 95th percentile | Samples | Local: middle | Local: 95th percentile | Samples |
+|---|---|---|---|---|---|---|
+| One key to the other screen | 123 ms | 132 ms | 40 | 11 ms | 19 ms | 40 |
+| Steady typing to the other screen, including grouping | 220 ms | 314 ms | 150 | 110 ms | 201 ms | 150 |
+| Call connects, one joins after the other | 300 ms | 350 ms | 14 | 76 ms | 95 ms | 18 |
+| Call connects, both join at once | 273 ms | 300 ms | 16 | 98 ms | 130 ms | 20 |
+| First call after opening the browser | 884 ms | | 1 | 1952 ms | | 1 |
+
+The first-call row is a single sample each and varies a lot between runs.
+
+Between two different networks: **not measured yet.**
 
 ## What has been tested
 
 - 342 unit and database tests, including 300 random patterns of lost, repeated and late messages. (A separate run of 2,000 patterns also passed.)
-- 21 browser tests, with Chrome and Edge as the two people: editing, refresh, offline work, chat, roles, a call with real moving video and audible sound from simulated devices, a blocked call, and attempts to escape the code sandbox.
+- 21 browser tests against the local stand-in, with Chrome and Edge as the two people: editing, refresh, offline work, chat, roles, a call with real moving video and audible sound from simulated devices, a blocked call, and attempts to escape the code sandbox.
+- The 9 room and call tests also passed against hosted Supabase, on one laptop.
 
-Not tested yet: hosted Supabase, GitHub sign-in, the daily cleanup schedule, a deployed site, two different networks, a real phone, Safari, and Firefox.
+Not tested yet: GitHub sign-in, a run of the scheduled daily cleanup (it is installed and active), the GitHub Actions workflow, a deployed site, two different networks, a real phone, Safari, and Firefox.
 
 ## Known limits
 
