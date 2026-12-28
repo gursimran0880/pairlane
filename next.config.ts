@@ -16,6 +16,8 @@ const runnerCsp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Browser tests build into their own folder, next to a running dev server.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   turbopack: {
     root: __dirname,
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
