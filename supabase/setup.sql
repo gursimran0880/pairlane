@@ -500,9 +500,9 @@ on conflict (slug) do update set
   starter_code = excluded.starter_code, function_name = excluded.function_name,
   tests = excluded.tests, position = excluded.position;
 
+commit;
+
 -- ===== 0003_daily_cleanup.sql
 -- Runs the daily reset inside the database, so no server needs an admin key.
 create extension if not exists pg_cron;
 select cron.schedule('pairlane-daily-cleanup', '0 3 * * *', 'select private.daily_cleanup()');
-
-commit;

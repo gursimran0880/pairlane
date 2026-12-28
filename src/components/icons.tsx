@@ -7,6 +7,3 @@ export const MicIcon = ({ off }: { off?: boolean }) => (
 export const CamIcon = ({ off }: { off?: boolean }) => (
   <svg {...base}><rect x="3" y="6" width="12" height="12" rx="2" /><path d="M15 11l6-3v8l-6-3" />{off && <Off />}</svg>
 );
-export const LeaveIcon = () => (
-  <svg {...base}><path d="M4 15c5-5 11-5 16 0l-2 3-4-1.500v-2.500a10 10 0 0 0-4 0V16.500L6 18z" /></svg>
-);

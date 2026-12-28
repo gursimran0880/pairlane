@@ -1,36 +1,106 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pairlane
 
-## Getting Started
+Live coding interviews in one browser tab: a two-person video call, chat, and a shared code editor with tests that run in the browser.
 
-First, run the development server:
+**Status:** works locally against a stand-in for Supabase. Not yet run on a hosted Supabase project or deployed. See [What has been tested](#what-has-been-tested).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## The problem
+
+A remote coding interview usually needs three tools: a call, a shared editor and somewhere to run the code. The candidate has to install or sign in to things at the worst possible moment. Pairlane puts all of it behind one link, with no account for the candidate, and costs nothing to run.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph A[Interviewer's browser]
+    A1[Editor + Yjs]
+    A2[Sandboxed iframe > worker<br/>runs untrusted code]
+    A3[WebRTC]
+  end
+  subgraph B[Candidate's browser]
+    B1[Editor + Yjs]
+    B3[WebRTC]
+  end
+  V[Vercel<br/>serves the pages only]
+  subgraph S[Supabase]
+    R[Realtime<br/>private channel per room]
+    P[(Postgres<br/>row-level security)]
+    U[Auth<br/>GitHub or guest]
+  end
+  STUN[Public STUN servers]
+  A1 <-->|edits, cursors, chat, call setup| R <--> B1
+  A1 -->|snapshots, messages, notes| P
+  A3 <-->|video and sound, direct, encrypted| B3
+  A3 -.->|what is my public address?| STUN
+  V --> A
+  V --> B
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **No secret keys.** Browsers talk to Supabase directly with the public key. Postgres row-level security decides what each person can read or change. The web server never sees code, chat or invite tokens.
+- **Editing** uses Yjs. Changes are grouped into at most five messages a second per person, cursor moves included. A counter and a check after each pause detect lost messages and repair them.
+- **Saving:** the document is saved 1.5 seconds after typing stops, with a compare-and-swap so two saves can never overwrite each other. A copy stays in the browser until the server confirms.
+- **Running code:** a throwaway iframe with an opaque origin and no network starts a worker, and ends it after 3 seconds.
+- **Calls** go directly between the two browsers. Nothing is recorded.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Set up
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+You need Node 22 and a free [Supabase](https://supabase.com) project. No payment card.
 
-## Learn More
+1. `npm install`
+2. In Supabase, open **SQL Editor**, paste all of [`supabase/setup.sql`](supabase/setup.sql), and run it once.
+3. Under **Authentication > Sign In / Providers**, turn on **Anonymous sign-ins**. Turn on **GitHub** with the ID and secret of a GitHub OAuth app whose callback is the URL shown there.
+4. Under **Authentication > URL Configuration**, set the Site URL to `http://localhost:3002` and add `http://localhost:3002/**` as a redirect URL.
+5. Under **Realtime > Settings**, turn **off** "Allow public access".
+6. Copy `.env.example` to `.env.local` and fill in the project URL and the **publishable** key. Never use a secret key here.
+7. `npm run dev`, then open http://localhost:3002
 
-To learn more about Next.js, take a look at the following resources:
+To deploy, import the repository in Vercel, add the same two variables, and add the site's address to the Supabase URL settings.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tests
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | What it does |
+|---|---|
+| `npm test` | Unit tests, and security tests that run the real migrations on an in-process Postgres |
+| `npm run test:e2e` | Browser tests in your installed Chrome and Edge, against a local stand-in for Supabase |
+| `npm run measure -- <url>` | Measures calls and keystrokes on a running site |
 
-## Deploy on Vercel
+GitHub Actions runs these, and repeats the security and room tests on the real Supabase services in Docker.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Measured results
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Measured on 28 December 2026 with `npm run measure`: Chrome and Edge on one Windows laptop, **with the local stand-in for Supabase**. They show the cost of this code alone. They do not include internet delay.
+
+| | Middle | 95th percentile | Samples |
+|---|---|---|---|
+| One key to the other screen | 11 ms | 19 ms | 40 |
+| Steady typing to the other screen, including grouping | 110 ms | 201 ms | 150 |
+| Call connects, one joins after the other | 76 ms | 95 ms | 18 |
+| Call connects, both join at once | 98 ms | 130 ms | 20 |
+| First call after opening the browser | 1952 ms | | 1 |
+
+Results over the internet with hosted Supabase: **not measured yet.**
+
+## What has been tested
+
+- 342 unit and database tests, including 300 random patterns of lost, repeated and late messages. (A separate run of 2,000 patterns also passed.)
+- 21 browser tests, with Chrome and Edge as the two people: editing, refresh, offline work, chat, roles, a call with real moving video and audible sound from simulated devices, a blocked call, and attempts to escape the code sandbox.
+
+Not tested yet: hosted Supabase, GitHub sign-in, the daily cleanup schedule, a deployed site, two different networks, a real phone, Safari, and Firefox.
+
+## Known limits
+
+- **Some calls cannot connect.** There is no relay, so two strict networks (often mobile data or an office) may have no direct route. The app says so, and chat and code keep working. `/nettest` checks a network in advance.
+- **Test results can be faked by the person running them.** Tests share a worker with the code they check. The interviewer sees the code and can run it too.
+- **A script that uses huge amounts of memory** can still crash its browser tab. The time limit does not cover memory.
+- **Free-plan ceilings:** Supabase Realtime allows 100 messages a second and 2 million a month. Two people typing nonstop use about 20 a second, so about five such rooms at once and roughly 28 hours of nonstop typing a month. Guest sign-ins are limited to 30 an hour per address.
+- **Supabase pauses free projects** after about a week of low activity. The owner has to restore it by hand.
+- Vercel's free plan is for personal, non-commercial use.
+- Two people per room. Real rooms are deleted after 30 days, demo rooms after 1 day.
+
+## Next steps
+
+A call relay (TURN), screen sharing, session replay, Python, scorecards, and group calls.
+
+## Credits
+
+Built with [Next.js](https://nextjs.org), [Supabase](https://supabase.com), [Yjs](https://yjs.dev), [y-codemirror.next](https://github.com/yjs/y-codemirror.next), [CodeMirror](https://codemirror.net), [Tailwind CSS](https://tailwindcss.com), [PGlite](https://pglite.dev), [Playwright](https://playwright.dev) and [Vitest](https://vitest.dev). STUN servers by Cloudflare and Google. Written with Claude Code.

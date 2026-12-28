@@ -9,7 +9,8 @@ import { MAX_CODE, type RoomSession } from "@/lib/session";
 import { CodeEditor } from "../code-editor";
 
 const cursors = EditorView.theme({
-  ".cm-ySelectionInfo": { opacity: "1", fontFamily: "var(--font-sans)", fontSize: "11px", padding: "1px 5px", borderRadius: "3px", color: "#0f1216", top: "-1.45em" },
+  // The name shows when the cursor moves, then fades so it does not cover code.
+  ".cm-ySelectionInfo": { opacity: "1", animation: "name-fade 2.5s ease-in forwards", fontFamily: "var(--font-sans)", fontSize: "11px", padding: "1px 5px", borderRadius: "3px", color: "#0f1216", top: "-1.45em" },
   ".cm-ySelectionCaretDot": { display: "none" },
   ".cm-line:first-of-type .cm-ySelectionInfo": { top: "1.35em" },
 });

@@ -1,0 +1,69 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Generated SQL is up to date
+        run: npm run db:bundle && git diff --exit-code supabase
+
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # The runner image already includes Chrome and Edge.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: traces, path: test-results, retention-days: 7 }
+
+  # The same security and room tests against the real Supabase services in Docker.
+  real-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: supabase/setup-cli@v3
+        with: { version: 3.8.0 }
+      - run: npm ci
+      - run: supabase start -x studio,storage-api,imgproxy,edge-runtime,logflare,vector,mailpit
+      - name: Use the local project's address and public key
+        run: |
+          eval "$(supabase status -o env)"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
+          echo "TEST_DATABASE_URL=$DB_URL" >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npm start & npx --yes wait-on@9 http://localhost:3002
+      # At most ten demo rooms an hour come from one address, so run these two files only.
+      - run: npx playwright test room call
+        env: { E2E_BASE_URL: "http://localhost:3002" }
+      - run: npx vitest run tests/db
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: traces-real, path: test-results, retention-days: 7 }

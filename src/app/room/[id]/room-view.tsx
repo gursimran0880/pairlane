@@ -95,7 +95,7 @@ function Room({ session }: { session: RoomSession }) {
         </span>
         <button className="btn" onClick={() => setMenu(true)}>{host && !peer && !ended ? "Invite" : "Room"}</button>
         {!ended && call.phase === "idle" && <button className="btn" onClick={() => void session.joinCall()}>Join call</button>}
-        <button className="btn btn-primary" onClick={run} disabled={state.running}>Run<span className="max-sm:sr-only"> tests</span></button>
+        <button className="btn btn-primary" onClick={run} disabled={state.running}><span>Run<span className="max-sm:sr-only"> tests</span></span></button>
       </header>
 
       {ended ? (

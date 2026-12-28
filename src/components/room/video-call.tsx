@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CallState } from "@/lib/call";
 import type { RoomSession } from "@/lib/session";
-import { CamIcon, LeaveIcon, MicIcon } from "../icons";
+import { CamIcon, MicIcon } from "../icons";
 
 function Video({ stream, muted, mirrored, onStarted, className }: {
   stream: MediaStream; muted: boolean; mirrored?: boolean; onStarted?: () => void; className?: string;
@@ -91,8 +91,16 @@ export function VideoCall({ session, call, peerName }: { session: RoomSession; c
       aria-label="Video call"
       data-testid="call"
       data-phase={call.phase}
-      className="fixed z-30 w-44 overflow-hidden rounded-lg border border-line bg-panel shadow-lg shadow-black/40 sm:w-64"
-      style={at ? { left: at.x, top: at.y } : { right: 12, top: 60 }}
+      data-connect-ms={call.metrics.connectMs}
+      data-media-ms={call.metrics.mediaMs}
+      data-rtt-ms={call.metrics.rttMs}
+      data-route={call.metrics.route}
+      // Starts where it hides the least: over the empty end of the results on a
+      // laptop, and over the top of the code on a phone.
+      className={`fixed z-30 w-44 overflow-hidden rounded-lg border border-line bg-panel shadow-lg shadow-black/40 sm:w-64 ${
+        at ? "" : "top-16 right-3 lg:top-auto lg:right-[19rem] lg:bottom-3"
+      }`}
+      style={at ? { left: at.x, top: at.y } : undefined}
     >
       {call.phase === "failed" ? (
         <div role="alert" className="p-3 text-sm" data-testid="call-failed">
@@ -133,7 +141,7 @@ export function VideoCall({ session, call, peerName }: { session: RoomSession; c
               aria-label={call.cam ? "Turn camera off" : "Turn camera on"}><CamIcon off={!call.cam} /></button>
             <button data-drag className="btn hidden flex-1 cursor-grab px-0 text-xs text-mute sm:flex" onPointerDown={startDrag} onKeyDown={nudge}
               aria-label="Move the video. Use the arrow keys.">Move</button>
-            <button className="btn btn-danger ml-auto size-9 px-0" onClick={session.leaveCall} aria-label="Leave call"><LeaveIcon /></button>
+            <button className="btn btn-danger ml-auto px-2.5" onClick={session.leaveCall} aria-label="Leave call">Leave</button>
           </div>
           {call.mediaProblem && <p role="alert" className="border-t border-line p-2 text-xs text-accent">{call.mediaProblem}</p>}
         </>

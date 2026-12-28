@@ -13,7 +13,7 @@ type Row = Record<string, unknown>;
 type Raw = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Row[] }>; exec: (sql: string) => Promise<unknown>; end: () => Promise<void> };
 export type User = { id: string; anonymous: boolean };
 
-const STAND_INS = `
+export const STAND_INS = `
 create role anon nologin; create role authenticated nologin;
 create schema auth; create schema realtime;
 grant usage on schema auth, realtime, public to anon, authenticated;
