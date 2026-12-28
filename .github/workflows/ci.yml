@@ -35,7 +35,11 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       # The runner image already includes Chrome and Edge.
-      - run: npm run test:e2e
+      - name: npm run test:e2e
+        shell: bash # stops at the first error, also inside a pipe
+        run: npm run test:e2e 2>&1 | tee browser-tests.log
+      - if: failure()
+        run: bash .github/show-log.sh browser-tests.log
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: traces, path: test-results, retention-days: 7 }
@@ -61,8 +65,12 @@ jobs:
       - run: npm run build
       - run: npm start & npx --yes wait-on@9 http://localhost:3002
       # At most ten demo rooms an hour come from one address, so run these two files only.
-      - run: npx playwright test room call
+      - name: npx playwright test room call
+        shell: bash # stops at the first error, also inside a pipe
+        run: npx playwright test room call 2>&1 | tee real-supabase.log
         env: { E2E_BASE_URL: "http://localhost:3002" }
+      - if: failure()
+        run: bash .github/show-log.sh real-supabase.log
       - run: npx vitest run tests/db
       - uses: actions/upload-artifact@v7
         if: failure()
