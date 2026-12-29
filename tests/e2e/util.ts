@@ -14,13 +14,14 @@ export const SOLUTION = `function twoSum(nums, target) {
   }
 }`;
 
-const args = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"];
-
-/** Two different browsers: the host in Chrome and the guest in Edge. */
+/**
+ * Two different browsers: the host in Chrome and the guest in Edge. Their flags
+ * come from playwright.config.ts. Passing `args` here would replace those.
+ */
 export async function twoPeople(baseURL: string) {
   const [chrome, edge] = await Promise.all([
-    chromium.launch({ channel: "chrome", args }),
-    chromium.launch({ channel: "msedge", args }),
+    chromium.launch({ channel: "chrome" }),
+    chromium.launch({ channel: "msedge" }),
   ]);
   const open = (b: Browser) => b.newContext({ baseURL, viewport: { width: 1280, height: 800 }, permissions: ["camera", "microphone"] });
   const [hostContext, guestContext] = await Promise.all([open(chrome), open(edge)]);

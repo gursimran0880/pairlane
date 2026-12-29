@@ -106,6 +106,7 @@ test("leaving while the call is being set up does not break the next one", async
 });
 
 test("a blocked direct call says so, and chat and code keep working", async () => {
+  test.slow(); // it waits out a 25 second limit on purpose
   const { host, guest } = p;
   // Remove every route candidate, as a strict network would.
   for (const page of [host, guest]) {
@@ -118,6 +119,9 @@ test("a blocked direct call says so, and chat and code keep working", async () =
     });
   }
   await Promise.all([joinCall(host), joinCall(guest)]);
+  // Opening the camera can take a browser several seconds. The call's own time
+  // limit starts after that, so the wait for its message must too.
+  await Promise.all([phase(host, "connecting", 20_000), phase(guest, "connecting", 20_000)]);
   await expect(host.getByTestId("call-failed")).toContainText("No direct connection", { timeout: 32_000 });
   await expect(guest.getByTestId("call-failed")).toContainText("Chat and code still work", { timeout: 5000 });
   await setCode(guest, "// still editing");
