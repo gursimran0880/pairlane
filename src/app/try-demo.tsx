@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "@/components/icons";
 import { createDemoRoom, explainError } from "@/lib/room-api";
 import { ensureUser, isConfigured } from "@/lib/supabase";
 
@@ -22,10 +23,10 @@ export function TryDemo() {
   };
   return (
     <>
-      <button className="btn btn-primary min-h-11 px-5 text-base" onClick={start} disabled={busy || !isConfigured}>
+      <button className="btn btn-primary btn-big" onClick={start} disabled={busy || !isConfigured}>
         {busy ? "Opening your room…" : "Try it now"}
       </button>
-      {problem && <p role="alert" className="basis-full text-sm text-bad">{problem}</p>}
+      {problem && <p role="alert" className="flex basis-full gap-2 text-sm text-bad"><Icon name="alert" />{problem}</p>}
     </>
   );
 }
