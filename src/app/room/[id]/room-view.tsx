@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { LanguageBar } from "@/components/language-select";
 import { ProblemPanel } from "@/components/problem-panel";
 import { ResultsPanel } from "@/components/results-panel";
 import { Chat } from "@/components/room/chat";
@@ -9,7 +10,8 @@ import { Notes } from "@/components/room/notes";
 import { RoomMenu } from "@/components/room/room-menu";
 import { SharedEditor } from "@/components/room/shared-editor";
 import { VideoCall } from "@/components/room/video-call";
-import { RoomSession } from "@/lib/session";
+import { explainError } from "@/lib/room-api";
+import { RoomSession, textKey } from "@/lib/session";
 import { isConfigured } from "@/lib/supabase";
 
 export function RoomView({ id }: { id: string }) {
@@ -47,6 +49,7 @@ function Room({ session }: { session: RoomSession }) {
   const [side, setSide] = useState<"problem" | "notes">("problem"); // laptop: left column
   const [menu, setMenu] = useState(false);
   const [seen, setSeen] = useState(0);
+  const [notice, setNotice] = useState("");
   const { phase, room, me, peer, status, call } = state;
 
   if (phase === "loading") return <Message title="Opening the room…" />;
@@ -74,6 +77,8 @@ function Room({ session }: { session: RoomSession }) {
   const ended = room.status !== "open";
   const peerName = peer?.display_name ?? "Guest";
   const unread = tab === "chat" ? 0 : state.messages.slice(seen).filter((m) => m.user_id !== me.user_id).length;
+  const { problem, language } = room;
+  const talkOnly = language === "text"; // system design: nothing to run
   const show = (t: Tab) => (tab === t ? "" : "max-lg:hidden");
   const run = () => {
     setTab("results");
@@ -95,7 +100,7 @@ function Room({ session }: { session: RoomSession }) {
         </span>
         <button className="btn" onClick={() => setMenu(true)}>{host && !peer && !ended ? "Invite" : "Room"}</button>
         {!ended && call.phase === "idle" && <button className="btn" onClick={() => void session.joinCall()}>Join call</button>}
-        <button className="btn btn-primary" onClick={run} disabled={state.running}><span>Run<span className="max-sm:sr-only"> tests</span></span></button>
+        {!talkOnly && <button className="btn btn-primary" onClick={run} disabled={!!state.running}><span>Run<span className="max-sm:sr-only"> tests</span></span></button>}
       </header>
 
       {ended ? (
@@ -117,7 +122,7 @@ function Room({ session }: { session: RoomSession }) {
             </div>
           )}
           <section aria-label="Problem" className={`min-h-0 flex-1 overflow-y-auto ${tab === "problem" ? "" : "max-lg:hidden"} ${side === "problem" ? "" : "lg:hidden"}`}>
-            <ProblemPanel {...room.problem} />
+            <ProblemPanel {...problem} language={language} />
           </section>
           {host && (
             <section aria-label="Notes" className={`min-h-0 flex-1 ${tab === "notes" ? "" : "max-lg:hidden"} ${side === "notes" ? "" : "lg:hidden"}`}>
@@ -125,19 +130,28 @@ function Room({ session }: { session: RoomSession }) {
             </section>
           )}
         </div>
-        <section aria-label="Code" className={`min-h-0 min-w-0 ${show("code")}`}>
-          <SharedEditor key={`${room.problem.slug}:${ended}`} session={session} readOnly={ended} />
+        <section aria-label="Code" className={`flex min-h-0 min-w-0 flex-col ${talkOnly ? "lg:row-span-2" : ""} ${show(talkOnly && tab === "results" ? "results" : "code")}`}>
+          <LanguageBar problem={problem} value={language} disabled={ended || !!state.running} onChange={(next) => {
+            setNotice("");
+            session.changeLanguage(next).catch((e) => setNotice(explainError(e)));
+          }} />
+          {notice && <p role="alert" className="border-b border-line bg-panel px-3 py-1.5 text-sm text-bad">{notice}</p>}
+          <div className="min-h-0 flex-1">
+            <SharedEditor key={`${textKey(room)}:${ended}`} session={session} readOnly={ended} />
+          </div>
         </section>
         <section aria-label="Chat" className={`min-h-0 border-line bg-panel lg:row-span-2 lg:border-l ${show("chat")}`}>
           <Chat session={session} state={state} />
         </section>
-        <section aria-label="Test results" className={`min-h-0 overflow-y-auto border-line bg-panel lg:col-start-2 lg:border-t ${show("results")}`}>
-          <ResultsPanel tests={room.problem.tests} report={state.run?.report ?? null} busy={state.running} by={state.run?.by} />
-        </section>
+        {!talkOnly && (
+          <section aria-label="Test results" className={`min-h-0 overflow-y-auto border-line bg-panel lg:col-start-2 lg:border-t ${show("results")}`}>
+            <ResultsPanel problem={problem} language={language} report={state.run?.report ?? null} busy={state.running} by={state.run?.by} page={state.run?.page} />
+          </section>
+        )}
       </main>
 
       <nav aria-label="Panels" className="flex border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {TABS.filter((t) => host || t !== "notes").map((t) => (
+        {TABS.filter((t) => (host || t !== "notes") && !(talkOnly && t === "results")).map((t) => (
           <button key={t} aria-current={tab === t ? "page" : undefined}
             onClick={() => {
               setTab(t);

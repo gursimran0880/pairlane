@@ -1,25 +1,22 @@
-import type { Json, TestCase } from "./problems";
+import type { Json, Language, Problem } from "./problems/types";
 import type { SaveReply } from "./snapshots";
 import { supabase } from "./supabase";
 
 export type Role = "interviewer" | "candidate";
 export type Member = { user_id: string; role: Role; display_name: string };
 export type ChatMessage = { id: number; user_id: string; body: string; created_at: string };
-export type RoomProblem = {
-  slug: string; title: string; difficulty: string; statement: string;
-  starter_code: string; function_name: string; tests: TestCase[];
-};
+export type ProblemInfo = Pick<Problem, "slug" | "title" | "category" | "difficulty"> & { languages: Language[] };
 export type Room = {
   id: string; title: string; status: "open" | "ended"; is_demo: boolean; epoch: number;
-  expires_at: string; problem: RoomProblem; members: Member[];
+  expires_at: string; problem: Problem; language: Language; members: Member[];
 };
 
-const PROBLEM = "slug, title, difficulty, statement, starter_code, function_name, tests";
+const PROBLEM = "slug, title, category, difficulty, statement, starters, drivers, setup, functionName:function_name, tests";
 
 export async function getRoom(id: string): Promise<Room | null> {
   const { data, error } = await supabase()
     .from("rooms")
-    .select(`id, title, status, is_demo, epoch, expires_at, problem:problems(${PROBLEM}), members:room_members(user_id, role, display_name)`)
+    .select(`id, title, status, is_demo, epoch, expires_at, language, problem:problems(${PROBLEM}), members:room_members(user_id, role, display_name)`)
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -39,8 +36,8 @@ export async function listRooms() {
   }[];
 }
 
-export async function listProblems(): Promise<{ slug: string; title: string; difficulty: string }[]> {
-  const { data, error } = await supabase().from("problems").select("slug, title, difficulty").order("position");
+export async function listProblems(): Promise<ProblemInfo[]> {
+  const { data, error } = await supabase().from("problems").select("slug, title, category, difficulty, languages").order("position");
   if (error) throw error;
   return data;
 }
@@ -96,6 +93,7 @@ export const createDemoRoom = (name: string) => rpc<string>("create_demo_room", 
 export const joinRoom = (token: string, name: string) =>
   rpc<{ status: "ok"; room_id: string } | { status: "not_found" | "full" | "ended" | "rate_limited" }>("join_room", { p_token: token, p_name: name });
 export const setProblem = (room: string, problem: string) => rpc<void>("set_problem", { p_room: room, p_problem: problem });
+export const setLanguage = (room: string, language: Language) => rpc<void>("set_language", { p_room: room, p_language: language });
 export const resetInvite = (room: string) => rpc<void>("reset_invite", { p_room: room });
 export const endRoom = (room: string) => rpc<void>("end_room", { p_room: room });
 

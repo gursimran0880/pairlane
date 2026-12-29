@@ -3,11 +3,15 @@
 import { useEffect, useRef } from "react";
 import { basicSetup } from "codemirror";
 import { indentWithTab } from "@codemirror/commands";
+import { html } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
+import { python } from "@codemirror/lang-python";
+import { sql, SQLDialect } from "@codemirror/lang-sql";
 import { oneDarkHighlightStyle } from "@codemirror/theme-one-dark";
-import { syntaxHighlighting } from "@codemirror/language";
+import { indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
+import type { Language } from "@/lib/problems/types";
 
 const theme = EditorView.theme(
   {
@@ -26,7 +30,30 @@ const theme = EditorView.theme(
   { dark: true },
 );
 
+// The full SQLite list suggests hundreds of rare words, so name the useful ones.
+const dialect = SQLDialect.define({
+  keywords: "select from where and or not in is null like between exists case when then else end as distinct all join left right full inner outer cross on using group by having order asc desc nulls first last limit offset union intersect except with recursive over partition rows range unbounded preceding following current row values insert into update set delete create table",
+  types: "integer text real numeric blob date",
+  builtin: "count sum avg min max total coalesce ifnull nullif round abs length lower upper trim substr replace instr group_concat row_number rank dense_rank lag lead first_value last_value ntile strftime julianday cast",
+});
+/** { customers: ["id", "name"] } from the CREATE TABLE lines of a problem. */
+const schemaOf = (tables = "") => Object.fromEntries(
+  [...tables.matchAll(/CREATE TABLE (\w+) \((.*)\);/g)].map(([, name, columns]) => [name, columns.split(",").map((c) => c.trim().split(" ")[0])]),
+);
+
+const SUPPORT: Record<Language, (tables?: string) => Extension> = {
+  javascript: () => javascript(),
+  typescript: () => javascript({ typescript: true }),
+  python: () => [python(), indentUnit.of("    ")],
+  sql: (tables) => sql({ dialect, schema: schemaOf(tables), upperCaseKeywords: true }),
+  html: () => html(),
+  text: () => EditorView.lineWrapping,
+};
+
 type Props = {
+  language: Language;
+  /** The CREATE TABLE lines of an SQL problem, for suggestions. */
+  tables?: string;
   initialDoc: string;
   /** Read once, when the editor mounts. Change `key` to rebuild it. */
   extensions?: Extension;
@@ -35,7 +62,7 @@ type Props = {
   onRun?: () => void;
 };
 
-export function CodeEditor({ initialDoc, extensions = [], readOnly = false, onChange, onRun }: Props) {
+export function CodeEditor({ language, tables, initialDoc, extensions = [], readOnly = false, onChange, onRun }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onChange, onRun });
   useEffect(() => {
@@ -54,7 +81,7 @@ export function CodeEditor({ initialDoc, extensions = [], readOnly = false, onCh
           extensions,
           basicSetup,
           keymap.of([indentWithTab]),
-          javascript(),
+          SUPPORT[language](tables),
           syntaxHighlighting(oneDarkHighlightStyle),
           theme,
           EditorState.readOnly.of(readOnly),

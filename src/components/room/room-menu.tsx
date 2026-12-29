@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { explainError, listProblems } from "@/lib/room-api";
+import { ProblemPicker } from "@/components/problem-picker";
+import { explainError, listProblems, type ProblemInfo } from "@/lib/room-api";
 import type { RoomSession, RoomState } from "@/lib/session";
 
 export function RoomMenu({ session, state, onClose }: { session: RoomSession; state: RoomState; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { room, me, peer, invite, latency, call, status } = state;
-  const [problems, setProblems] = useState<{ slug: string; title: string }[]>([]);
+  const [problems, setProblems] = useState<ProblemInfo[]>([]);
   const [notice, setNotice] = useState("");
   const [measuring, setMeasuring] = useState(false);
   const host = me?.role === "interviewer";
@@ -58,12 +59,11 @@ export function RoomMenu({ session, state, onClose }: { session: RoomSession; st
             </div>
             <div>
               <label htmlFor="problem" className="text-sm font-medium">Problem</label>
-              <select id="problem" className="field mt-1" value={room.problem.slug}
-                onChange={(e) => act(() => session.changeProblem(e.target.value), "Problem changed for both of you.")}>
-                {problems.length === 0 && <option value={room.problem.slug}>{room.problem.title}</option>}
-                {problems.map((p) => <option key={p.slug} value={p.slug}>{p.title}</option>)}
-              </select>
-              <p className="mt-1 text-xs text-mute">Each problem keeps its own code.</p>
+              <div className="mt-1">
+                <ProblemPicker id="problem" problems={problems} value={room.problem}
+                  onPick={(p) => act(() => session.changeProblem(p.slug), "Problem changed for both of you.")} />
+              </div>
+              <p className="mt-1 text-xs text-mute">Each problem and language keeps its own code.</p>
             </div>
           </>
         )}

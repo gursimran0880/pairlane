@@ -29,5 +29,5 @@ export function SharedEditor({ session, readOnly }: { session: RoomSession; read
       ],
     };
   }, [session]);
-  return <CodeEditor initialDoc={doc} extensions={extensions} readOnly={readOnly} onRun={() => void session.run()} />;
+  return <CodeEditor language={session.state.room!.language} tables={session.state.room!.problem.setup} initialDoc={doc} extensions={extensions} readOnly={readOnly} onRun={() => void session.run()} />;
 }

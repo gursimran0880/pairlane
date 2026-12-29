@@ -5,7 +5,8 @@ import type { ChatMessage, Member, Room } from "./room-api";
 import { Call, IDLE_CALL, type CallState } from "./call";
 import { RoomChannel, type ChannelStatus } from "./channel";
 import { Collab, seedText, type DocMessage } from "./collab";
-import { cleanReport, runTests, shareable, type RunReport } from "./runner";
+import type { Language } from "./problems/types";
+import { cleanReport, loadEngine, runCode, shareable, type RunReport, type Stage } from "./runner";
 import { Snapshots } from "./snapshots";
 import { supabase } from "./supabase";
 
@@ -30,8 +31,9 @@ export type RoomState = {
   replaced: boolean;
   messages: ChatMessage[];
   invite: string | null;
-  running: boolean;
-  run: { report: RunReport; by: string; slug: string } | null;
+  running: Stage | false;
+  /** `page` is only set for my own runs: nobody else's page opens by itself. */
+  run: { report: RunReport; by: string; key: string; page?: string } | null;
   call: CallState;
   latency: { median: number; max: number; samples: number } | null;
 };
@@ -154,8 +156,11 @@ export class RoomSession {
     const knewPeer = this.state.peer?.user_id;
     const peer = room.members.find((m) => m.user_id !== me.user_id) ?? null;
     this.set({ room, me, peer });
-    seedText(this.doc, textKey(room.problem.slug), room.problem.starter_code);
-    if (this.state.run && this.state.run.slug !== room.problem.slug) this.set({ run: null });
+    const key = textKey(room);
+    seedText(this.doc, key, room.problem.starters[room.language] ?? "");
+    if (this.state.run && this.state.run.key !== key) this.set({ run: null });
+    // Get it ready while people read the problem.
+    if (room.language === "python" || room.language === "sql") loadEngine(room.language).catch(() => {});
 
     const live = room.status === "open" && Date.parse(room.expires_at) > Date.now();
     if (!live) {
@@ -269,9 +274,9 @@ export class RoomSession {
       if (this.typingTimer) clearTimeout(this.typingTimer);
       this.typingTimer = setTimeout(() => this.set({ peerTyping: false }), 4000);
     } else if (event === "run" && this.state.room) {
-      const { slug, tests } = this.state.room.problem;
-      const report = cleanReport(p.report, tests.length);
-      if (report && p.slug === slug) this.set({ run: { report, slug, by: peer?.display_name ?? "Guest" } });
+      const report = cleanReport(p.report, this.state.room.problem.tests.length);
+      const key = textKey(this.state.room);
+      if (report && p.key === key) this.set({ run: { report, key, by: peer?.display_name ?? "Guest" } });
     } else if (event === "ping") this.channel?.send("pong", { to: from, n: p.n });
     else if (event === "pong" && p.to === this.clientId) this.pongs.get(Number(p.n))?.();
   }
@@ -279,7 +284,7 @@ export class RoomSession {
   // --------------------------------------------------------------- actions
 
   text() {
-    return this.doc.getText(textKey(this.state.room!.problem.slug));
+    return this.doc.getText(textKey(this.state.room!));
   }
 
   typing() {
@@ -297,16 +302,26 @@ export class RoomSession {
 
   async run() {
     const { room, me, running } = this.state;
-    if (!room || running) return;
-    this.set({ running: true });
-    const { slug, function_name, tests } = room.problem;
-    const report = await runTests(this.text().toString(), function_name, tests);
-    this.set({ running: false, run: { report, slug, by: me!.display_name } });
-    this.channel?.send("run", { slug, report: shareable(report) });
+    if (!room || running || room.language === "text") return;
+    this.set({ running: "running" });
+    const { problem, language } = room;
+    const key = textKey(room);
+    const code = this.text().toString();
+    const report = await runCode({ language, code, problem }, (running) => this.set({ running }));
+    this.set({ running: false });
+    // The problem or language may have changed while the code was running.
+    if (textKey(this.state.room!) !== key) return;
+    this.set({ run: { report, key, by: me!.display_name, page: language === "html" ? code : undefined } });
+    this.channel?.send("run", { key, report: shareable(report) });
   }
 
   async changeProblem(slug: string) {
     await api.setProblem(this.roomId, slug);
+    await this.tellRoom();
+  }
+
+  async changeLanguage(language: Language) {
+    await api.setLanguage(this.roomId, language);
     await this.tellRoom();
   }
 
@@ -361,4 +376,6 @@ export class RoomSession {
   }
 }
 
-const textKey = (slug: string) => `code:${slug}`;
+/** Every language of a problem has its own text. JavaScript was first, so its name is short. */
+export const textKey = ({ problem, language }: Pick<Room, "problem" | "language">) =>
+  language === "javascript" ? `code:${problem.slug}` : `code:${problem.slug}:${language}`;

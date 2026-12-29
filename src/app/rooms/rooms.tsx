@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { createRoom, explainError, listProblems, listRooms } from "@/lib/room-api";
+import { ProblemPicker } from "@/components/problem-picker";
+import { LANGUAGES, type Language } from "@/lib/problems/types";
+import { createRoom, explainError, listProblems, listRooms, setLanguage, type ProblemInfo } from "@/lib/room-api";
 import { isConfigured, supabase } from "@/lib/supabase";
 
 export function Rooms() {
@@ -46,23 +48,31 @@ function SignIn() {
 function Dashboard({ user }: { user: User }) {
   const router = useRouter();
   const [rooms, setRooms] = useState<Awaited<ReturnType<typeof listRooms>> | null>(null);
-  const [problems, setProblems] = useState<Awaited<ReturnType<typeof listProblems>>>([]);
+  const [problems, setProblems] = useState<ProblemInfo[]>([]);
+  const [picked, setPicked] = useState<ProblemInfo | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [openedAt] = useState(() => Date.now());
 
   useEffect(() => {
     listRooms().then(setRooms, (e) => setProblem(explainError(e)));
-    listProblems().then(setProblems, () => {});
+    listProblems().then((all) => {
+      setProblems(all);
+      setPicked(all[0]);
+    }, (e) => setProblem(explainError(e)));
   }, []);
 
   const create = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    if (!picked) return;
     setBusy(true);
     try {
       const name = String(user.user_metadata.user_name ?? "Interviewer");
-      router.push(`/room/${await createRoom(String(form.get("title")), name, String(form.get("problem")))}`);
+      const room = await createRoom(String(form.get("title")), name, picked.slug);
+      const language = String(form.get("language")) as Language;
+      if (language !== picked.languages[0]) await setLanguage(room, language);
+      router.push(`/room/${room}`);
     } catch (error) {
       setProblem(explainError(error));
       setBusy(false);
@@ -71,14 +81,18 @@ function Dashboard({ user }: { user: User }) {
 
   return (
     <>
-      <form onSubmit={create} className="mt-6 grid gap-3 rounded-lg border border-line bg-panel p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <form onSubmit={create} className="mt-6 grid gap-3 rounded-lg border border-line bg-panel p-4 sm:grid-cols-2">
         <label className="text-sm font-medium">Title<input name="title" className="field mt-1 font-normal" required maxLength={80} placeholder="Frontend screen" /></label>
-        <label className="text-sm font-medium">Problem
-          <select name="problem" className="field mt-1 font-normal">
-            {problems.map((p) => <option key={p.slug} value={p.slug}>{p.title} ({p.difficulty})</option>)}
+        <div className="text-sm font-medium">
+          <label htmlFor="problem">Problem</label>
+          <div className="mt-1"><ProblemPicker id="problem" problems={problems} value={picked} onPick={setPicked} /></div>
+        </div>
+        <label className="text-sm font-medium">Language
+          <select key={picked?.slug} name="language" className="field mt-1 font-normal">
+            {picked?.languages.map((l) => <option key={l} value={l}>{LANGUAGES[l]}</option>)}
           </select>
         </label>
-        <button className="btn btn-primary min-h-10" disabled={busy || !problems.length}>Create room</button>
+        <button className="btn btn-primary min-h-10 sm:self-end" disabled={busy || !picked}>Create room</button>
       </form>
       {problem && <p role="alert" className="mt-3 text-sm text-bad">{problem}</p>}
       {rooms?.length === 0 && <p className="mt-8 text-mute">No interviews yet. Create a room to get an invite link.</p>}
