@@ -64,10 +64,14 @@ jobs:
           echo "TEST_DATABASE_URL=$DB_URL" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npm start & npx --yes wait-on@9 http://localhost:3002
-      # At most ten demo rooms an hour come from one address, so run these two files only.
-      - name: npx playwright test room call
+      # Each test opens a demo room and one address gets ten an hour. So run only these
+      # two files, and reset the counters of this throwaway database between them.
+      - name: npx playwright test call, then room
         shell: bash # stops at the first error, also inside a pipe
-        run: npx playwright test room call 2>&1 | tee real-supabase.log
+        run: |
+          npx playwright test call 2>&1 | tee real-supabase.log
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "delete from private.rate_limits"
+          npx playwright test room 2>&1 | tee -a real-supabase.log
         env: { E2E_BASE_URL: "http://localhost:3002" }
       - if: failure()
         run: bash .github/show-log.sh real-supabase.log
