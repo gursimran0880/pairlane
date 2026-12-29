@@ -96,7 +96,7 @@ A call between two different networks connected (see below), but its times were 
 - On the live site: the 10 code sandbox tests in Chrome and Edge, and 5 of the room and call tests.
 - By hand on the live site: a direct call connected between a laptop on home Wi-Fi and a phone on mobile data. One pair of networks, so others may still fail.
 
-Not tested yet: GitHub sign-in, a run of the scheduled daily cleanup (it is installed and active), automated tests on a real phone, Safari, and Firefox.
+Not tested yet: GitHub sign-in, whether the daily cleanup deletes old rooms on the live database (its first scheduled run succeeded, but no room was old enough yet), automated tests on a real phone, Safari, and Firefox.
 
 ## Known limits
 
