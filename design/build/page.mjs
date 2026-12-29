@@ -153,7 +153,7 @@ ${["dark", "light"].map((m) => `<div class="set ${m} wide-set"><h4>New result vi
 <section class="band alt" id="icons"><div class="in"><h2>Icons</h2><p class="sub">${Object.keys(icons).length} icons on one 24-unit grid with a 1.75 line. The four dark ones are all the app draws today; the rest are for the mockups. Shown at 32 and 20 px.</p>
 <ul class="icons">${Object.entries(icons).map(([n, [, use, when]]) => `<li class="${when}"><span class="pair">${icon(n, 32)}${icon(n, 20)}</span><b>${n}</b>${use}</li>`).join("")}</ul></div></section>
 
-<section class="band night" id="adopt"><div class="in"><h2>Adopting it</h2><p class="sub">No app code has changed. These are the files that would, if you approve.</p>
+<section class="band night" id="adopt"><div class="in"><h2>Adopting it</h2><p class="sub">The design is applied to the app on the branch <b>claude/design-system-83d330</b>. It is not on the live site yet. This was the plan for each file.</p>
 <div style="margin-top:24px"><table class="files"><thead><tr><th>File</th><th>What changes</th></tr></thead><tbody>${FILES.map(([a, b]) => `<tr><td><code>${a}</code></td><td>${b}</td></tr>`).join("")}</tbody></table></div>
 <h3>Languages and new kinds of problem</h3><p class="sub">These are features, not a restyle, and are being built separately. The mockups show how they should look. They touch these files.</p>
 <div style="margin-top:14px"><table class="files"><tbody>${LANG_FILES.map(([a, b]) => `<tr><td><code>${a}</code></td><td>${b}</td></tr>`).join("")}</tbody></table></div>
