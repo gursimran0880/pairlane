@@ -9,7 +9,7 @@ Open `index.html` in a browser. It is one self-contained page with the logo opti
 | `contrast.md` | Every contrast figure |
 | `logo/` | Mark, lockup, single-colour versions, favicon, app icon and the two other concepts |
 | `icons/` | One SVG per icon |
-| `art/` | The two background pictures, drawn by `build/art.mjs` |
+| `art/` | The background pictures, two for each theme, drawn by `build/art.mjs` |
 | `fonts/` | Figtree and Geist Mono with their licences |
 | `build/` | Sources |
 
@@ -17,12 +17,14 @@ After changing anything in `build/`, run `node design/build/build.mjs`. It stops
 
 ## Rules
 
-- Screens with code are dark. Every other page has `class="light"`.
+- Every screen works in both themes. Dark is the default in the CSS; `class="light"` on `<html>` switches everything, code included. New visitors get their device's setting.
+- Theme and code size change only your own screen. Language belongs to the room.
+- The language selector is a design only: the app runs JavaScript today.
 - Green and red mean a test result or a problem, nothing else, and always come with a word and an icon.
 - The lit edge is for the video tile only.
 - `line` is for dividers. Buttons and fields use `edge`, which meets the 3:1 minimum.
 - Sample names, messages and dates in the mockups are invented. The people are drawings. The test results come from running that code in the live app.
-- Only `ink`, `panel`, `raised`, `line`, `fg`, `mute`, `accent`, `ok` and `bad` exist in the app today. `edge`, `primary`, `on-primary`, `focus` and `warn` are new.
+- Only `ink`, `panel`, `raised`, `line`, `fg`, `mute`, `accent`, `ok` and `bad` exist in the app today. `edge`, `primary`, `on-primary`, `focus` and `warn` are new, and so are the `--code-*` and `--person-*` names.
 
 ## Before adopting it
 

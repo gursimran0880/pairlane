@@ -2,11 +2,10 @@
 // Interface wording is the app's own. Names, messages and dates are samples.
 import { icon } from "./icons.mjs";
 import { mark } from "./logo.mjs";
-import { syntax } from "./tokens.mjs";
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-export const brandMark = (dark, size = 24) => `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true">${mark(dark ? "#FAF6EC" : "#3A3732", dark ? "#E3BBA8" : "#C79C88")}</svg>`;
-export const lockup = (dark, h = 26) => `<span class="lockup">${brandMark(dark, h)}<svg height="${h}" viewBox="19.6 0 44.500 16" role="img" aria-label="Pairlane"><use href="#word"/></svg></span>`;
+export const brandMark = (size = 24) => `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true">${mark("var(--mark-a)", "var(--mark-b)")}</svg>`;
+export const lockup = (h = 26) => `<span class="lockup">${brandMark(h)}<svg height="${h}" viewBox="19.6 0 44.500 16" role="img" aria-label="Pairlane"><use href="#word"/></svg></span>`;
 
 // ---- Code ----
 const RULES = [
@@ -27,7 +26,7 @@ export function highlight(line) {
     for (const [name, re] of RULES) {
       const m = name === "property" ? (line[i - 1] === "." && line.slice(i).match(/^\w+(?!\w*\()/)) : line.slice(i).match(re);
       if (!m || (name === "keyword" && line[i - 1] === ".")) continue;
-      out += name === "text" ? esc(m[0]) : `<span style="color:${syntax[name][0]}">${esc(m[0])}</span>`;
+      out += name === "text" ? esc(m[0]) : `<span style="color:var(--code-${name})">${esc(m[0])}</span>`;
       i += m[0].length;
       break;
     }
@@ -110,6 +109,26 @@ Chose a map right away, explained why it beats two loops.
 
 Bug: matches an element with itself. Found it from the second test without a hint.</textarea><p class="mute small saved">${icon("saved", 16)}Saved</p></div>`;
 
+// ---- Language, theme and code size ----
+export const LANGS = [["JavaScript", ""], ["TypeScript", ""], ["Python", "Loads once, then runs in your browser"]];
+export const langButton = (open) => `<button type="button" class="btn lang" aria-haspopup="menu" aria-expanded="${!!open}" aria-label="Language: JavaScript"><span>JavaScript</span>${icon("down", 16)}</button>`;
+const tick = (on) => (on ? icon("saved", 18) : `<i class="gap"></i>`);
+export const langMenu = (note) => `<div class="menu" role="menu" aria-label="Language">${LANGS.map(([l, h], i) => `<button type="button" role="menuitemradio" aria-checked="${!i}">${tick(!i)}<span>${l}${h ? `<small>${h}</small>` : ""}</span></button>`).join("")}<p>${note}</p></div>`;
+export const themeButton = (open) => `<button type="button" class="btn square theme" aria-label="Theme and code size" aria-haspopup="dialog" aria-expanded="${!!open}">${icon("sun", 18)}${icon("moon", 18)}</button>`;
+const THEMES = [["System", "device"], ["Light", "sun"], ["Dark", "moon"]];
+/** `on` is the chosen theme. System follows the phone or laptop's own setting. */
+export const themePick = (on = "System") => `<fieldset class="seg"><legend>Theme</legend><div>${THEMES.map(([t, ic]) => `<button type="button" aria-pressed="${t === on}">${icon(ic, 18)}${t}</button>`).join("")}</div></fieldset>`;
+export const sizePick = (n = 14) => `<div class="size"><span>${icon("text-size", 18)}Code size</span><span>${btn("Smaller code", { ic: "minus", only: 1 })}<b>${n}</b>${btn("Larger code", { ic: "plus", only: 1 })}</span></div>`;
+export const viewMenu = (on, size = true) => `<div class="menu view" role="dialog" aria-label="Theme and code size">${themePick(on)}${size ? sizePick() : ""}<p>Only changes your screen.</p></div>`;
+const LANG_NOTE = "Changes for both of you. Each language keeps its own code.";
+const strip = (right) => `<div class="strip-bar">${langButton()}${right}</div>`;
+
+/** The room menu. Its connection figures and End interview button continue below. */
+const roomMenu = `<div class="shade"></div><div class="dialog" role="dialog" aria-label="Frontend screen"><div class="dhead"><h2>Frontend screen</h2>${btn("Close")}</div>
+  <div class="dsec"><label>Invite link</label><p class="mute small">Anyone with this link can take the candidate’s seat.</p><div class="copy"><input class="field mono" readonly value="https://pairlane-beta.vercel.app/join#…" aria-label="Invite link">${btn("Copy", { ic: "copy" })}</div>${btn("Remove Sam and replace link")}</div>
+  <div class="dsec"><label>Problem</label><span class="select"><select class="field" aria-label="Problem"><option>Two sum</option></select>${icon("down", 18)}</span><p class="mute small">Each problem keeps its own code.</p></div>
+  <div class="dsec">${themePick("System")}${sizePick(16)}<p class="mute small">Only changes your screen.</p></div></div>`;
+
 // ---- Video ----
 // Drawn stand-ins for camera pictures: no real person is shown.
 const portrait = (v) => {
@@ -137,28 +156,28 @@ export const sideTabs = (on) => `<div class="tabs">${["problem", "notes"].map((k
 
 let uid = 0;
 /** `side` is the left column on a laptop, `tab` the one open panel on a phone. */
-function room({ side = "problem", tab = "code", call = "connected", unread = 0 }) {
-  return `<div class="screen-in dark room" data-tab="${tab}">
-    <header class="top">${brandMark(true, 24)}<div class="title"><p>Frontend screen</p><p class="presence"><span class="dot"></span>Sam is online</p></div>
-      <span class="save">${icon("saved", 16)}Saved</span>${btn("Room", { ic: "room" })}${btn(`Run<span class="wide"> tests</span>`, { kind: "primary", ic: "run" })}</header>
+function room({ side = "problem", tab = "code", call = "connected", unread = 0, theme = "dark", open = "" }) {
+  return `<div class="screen-in ${theme} room" data-tab="${tab}">
+    <header class="top">${brandMark(24)}<div class="title"><p>Frontend screen</p><p class="presence"><span class="dot"></span>Sam is online</p></div>
+      <span class="save">${icon("saved", 16)}Saved</span><span class="pop">${langButton(open === "lang")}${open === "lang" ? langMenu(LANG_NOTE) : ""}</span><span class="pop">${themeButton(open === "view")}${open === "view" ? viewMenu(theme === "dark" ? "Dark" : "Light") : ""}</span>${btn("Room", { ic: "room" })}${btn(`Run<span class="wide"> tests</span>`, { kind: "primary", ic: "run" })}</header>
     <main class="panes">
       <section class="pane side" aria-label="Problem and notes">${sideTabs(side)}<div class="problem" ${side === "notes" ? "data-off" : ""}>${PROBLEM.two}</div><div class="notes-wrap" ${side === "problem" ? "data-off" : ""}>${notes.replaceAll("ID", ++uid)}</div></section>
-      <section class="pane editor" aria-label="Code">${code(TWO_SUM, { active: 7 })}</section>
+      <section class="pane editor" aria-label="Code">${strip(`<span class="mute small saved">${icon("saved", 16)}Saved</span>`)}${code(TWO_SUM, { active: 7 })}</section>
       <section class="pane chat-wrap" aria-label="Chat">${chat}</section>
       <section class="pane out" aria-label="Test results">${results(RUN_FAIL, "Sam")}</section>
-    </main>${tabbar(tab, undefined, unread)}${tile(call)}</div>`;
+    </main>${tabbar(tab, undefined, unread)}${tile(call)}${open === "room" ? roomMenu : ""}</div>`;
 }
 
-function practice({ tab = "code" }) {
-  return `<div class="screen-in dark room solo" data-tab="${tab}">
-    <header class="top"><a href="#" class="back">${icon("back", 18)}All problems</a><span class="grow"></span>${btn(`Reset<span class="wide"> code</span>`, { ic: "reset" })}${btn(`Run<span class="wide"> tests</span>`, { kind: "primary", ic: "run" })}</header>
+function practice({ tab = "code", theme = "dark", open = "" }) {
+  return `<div class="screen-in ${theme} room solo" data-tab="${tab}">
+    <header class="top"><a href="#" class="back">${icon("back", 18)}All problems</a><span class="grow"></span><span class="pop">${langButton(open === "lang")}${open === "lang" ? langMenu("Each language keeps its own code.") : ""}</span><span class="pop">${themeButton()}</span>${btn(`Reset<span class="wide"> code</span>`, { ic: "reset" })}${btn(`Run<span class="wide"> tests</span>`, { kind: "primary", ic: "run" })}</header>
     <main class="panes"><section class="pane side" aria-label="Problem"><div class="problem">${PROBLEM.brackets}</div></section>
-      <section class="pane editor" aria-label="Code">${code(BRACKETS, { active: 9 })}</section>
+      <section class="pane editor" aria-label="Code">${strip(themeButton())}${code(BRACKETS, { active: 9 })}</section>
       <section class="pane out" aria-label="Test results">${results(RUN_PASS)}</section></main>${tabbar(tab, ["problem", "code", "results"])}</div>`;
 }
 
-const home = () => `<div class="screen-in light home"><div class="art" aria-hidden="true"></div>
-  <header class="site">${lockup(false)}${btn("Interviewer sign-in", { ic: "sign-in" })}</header>
+const home = (theme = "light") => `<div class="screen-in ${theme} home"><div class="art" aria-hidden="true"></div>
+  <header class="site">${lockup()}<span class="acts">${themeButton()}${btn("Interviewer sign-in", { ic: "sign-in" })}</span></header>
   <main><div class="pitch"><h1>Live coding interviews in one browser tab</h1>
     <p class="lead">Talk, chat and edit the same code. Tests run in your own browser. Candidates join from a link, with no account.</p>
     <div class="row">${btn("Try it now", { kind: "primary big" })}${btn("Practice alone", { kind: "big" })}</div>
@@ -166,12 +185,12 @@ const home = () => `<div class="screen-in light home"><div class="art" aria-hidd
     <div class="peek dark" aria-hidden="true"><div class="peek-code">${code(TWO_SUM, { active: 7 })}<p class="peek-sum"><span class="bad">${icon("failed", 18)}3 of 4 tests passed</span><span class="mute"> · run by Sam</span></p></div>${tile("connected")}</div></main>
   <footer><a href="#">${icon("network", 18)}Test your network</a><span>Calls are never recorded.</span></footer></div>`;
 
-const join = () => `<div class="screen-in light join"><div class="art" aria-hidden="true"></div><main>${lockup(false)}
+const join = () => `<div class="screen-in light join"><div class="art" aria-hidden="true"></div><main><div class="jhead">${lockup()}${themeButton()}</div>
   <div class="form"><h1>Join the interview</h1><p class="mute">No account needed. You choose when to turn on your camera and microphone, and calls are not recorded.</p>
   <label>Your name<input class="field is-focus" value="Sam" autocomplete="off"></label>${btn("Join", { kind: "primary big" })}</div></main></div>`;
 
 const ROOMS = [["Backend screen", "Merge intervals", "", "12/29/2026", 1], ["Frontend screen", "Two sum", "Sam", "12/28/2026", 1], ["Second round", "Trapped rain", "Priya", "12/22/2026", 0], ["Intern screen", "Balanced brackets", "Leo", "12/18/2026", 0]];
-const rooms = () => `<div class="screen-in light rooms"><header class="site">${lockup(false)}<button type="button" class="link">Sign out</button></header>
+const rooms = () => `<div class="screen-in light rooms"><header class="site">${lockup()}<span class="acts">${themeButton()}<button type="button" class="link">Sign out</button></span></header>
   <main><h1>Your interviews</h1><form class="create" onsubmit="return false"><label>Title<input class="field" placeholder="Frontend screen"></label>
     <label>Problem<span class="select"><select class="field"><option>Two sum (Easy)</option></select>${icon("down", 18)}</span></label>${btn("Create room", { kind: "primary", ic: "plus" })}</form>
     <ul class="list">${ROOMS.map(([t, p, c, d, open]) => `<li><a href="#"><span class="t">${t}</span><span class="m">${p} · ${c || "No candidate yet"} · ${d}</span><span class="chip ${open ? "open" : ""}">${open ? `<span class="dot"></span>Open` : "Ended"}</span>${icon("next", 18)}</a></li>`).join("")}</ul>
@@ -183,6 +202,12 @@ export const screens = {
   "home-laptop": ["Home", "Laptop", ...L, home()],
   "home-phone": ["Home", "Phone, whole page", 390, "auto", home()],
   "room-laptop": ["Interview room", "Laptop, problem open", ...L, room({})],
+  "room-light-laptop": ["Theme", "Laptop, light theme with its menu open", ...L, room({ theme: "light", open: "view" })],
+  "home-dark-laptop": ["Theme", "Laptop, home in the dark theme", ...L, home("dark")],
+  "room-light-phone": ["Theme", "Room, light", ...P, room({ theme: "light" })],
+  "home-dark-phone": ["Theme", "Home, dark", 390, "auto", home("dark")],
+  "room-menu-phone": ["Theme", "Room menu", ...P, room({ open: "room" })],
+  "language-laptop": ["Language", "Laptop, language menu open", ...L, room({ open: "lang" })],
   "room-notes-laptop": ["Interview room", "Laptop, private notes open", ...L, room({ side: "notes" })],
   "room-code-phone": ["Interview room", "Code", ...P, room({ tab: "code", unread: 2 })],
   "room-chat-phone": ["Interview room", "Chat", ...P, room({ tab: "chat" })],
