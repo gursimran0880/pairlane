@@ -56,7 +56,10 @@ function columns(select: string) {
     const embed = part.match(/^([a-z_]+):[a-z_]+\((.*)\)$/);
     if (!embed) return `t.${ident(part)}`;
     const link = LINKS[embed[1]];
-    const cols = embed[2].split(",").map((c) => `x.${ident(c.trim())}`).join(", ");
+    const cols = embed[2].split(",").map((c) => {
+      const [name, column] = c.trim().split(":"); // newName:column
+      return column && /^[a-zA-Z]+$/.test(name) ? `x.${ident(column)} as "${name}"` : `x.${ident(name)}`;
+    }).join(", ");
     const inner = `select ${cols} from public.${link.table} x where ${link.on}`;
     return link.many
       ? `coalesce((select json_agg(row_to_json(y)) from (${inner}) y), '[]'::json) as ${embed[1]}`

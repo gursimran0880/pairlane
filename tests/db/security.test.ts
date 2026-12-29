@@ -76,6 +76,33 @@ describe("rooms", () => {
     }
   });
 
+  it("lets both people choose a language the problem offers, and nobody else", async () => {
+    const own = await makeRoom(db);
+    const language = async () => (await db.admin("select language from public.rooms where id = $1", [own.room]))[0].language;
+    const choose = (user: User | null, l: string) => db.as(user, "select public.set_language($1, $2)", [own.room, l]);
+    expect(await language()).toBe("javascript");
+    await choose(own.candidate, "python");
+    expect(await language()).toBe("python");
+    await choose(own.interviewer, "typescript");
+    expect(await language()).toBe("typescript");
+    await expect(choose(own.candidate, "sql")).rejects.toThrow(/unknown language/);
+    await expect(choose(own.candidate, "'; drop table rooms")).rejects.toThrow(/unknown language/);
+    await expect(choose(stranger, "python")).rejects.toThrow(/not allowed/);
+    await expect(choose(null, "python")).rejects.toThrow(/permission denied/);
+
+    // A new problem keeps the language if it can.
+    const problem = (slug: string) => db.as(own.interviewer, "select public.set_problem($1, $2)", [own.room, slug]);
+    await problem("merge-intervals");
+    expect(await language()).toBe("typescript");
+    await problem("sql-big-orders");
+    expect(await language()).toBe("sql");
+    await problem("two-sum");
+    expect(await language()).toBe("javascript");
+
+    await db.as(own.interviewer, "select public.end_room($1)", [own.room]);
+    await expect(choose(own.candidate, "python")).rejects.toThrow(/not allowed/);
+  });
+
   it("does not let guests create real rooms", async () => {
     await expect(db.as(candidate, "select public.create_room('x', 'x', 'two-sum')")).rejects.toThrow(/sign in/);
   });

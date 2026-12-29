@@ -1,0 +1,260 @@
+import { starters, test, type Problem } from "./types.ts";
+
+export const ALGORITHMS: Problem[] = [
+  {
+    slug: "two-sum",
+    title: "Two sum",
+    category: "Algorithms",
+    difficulty: "Easy",
+    statement:
+      "Given an array `nums` and a number `target`, return the indexes of the two numbers that add up to `target`, smaller index first.\n\nExactly one pair works, and you cannot use the same element twice.\n\nExample: `twoSum([2, 7, 11, 15], 9)` returns `[0, 1]`.",
+    functionName: "twoSum",
+    starters: starters("twoSum", { nums: "number[]", target: "number" }, "number[]"),
+    tests: [
+      { name: "first two numbers", args: [[2, 7, 11, 15], 9], expected: [0, 1] },
+      { name: "pair in the middle", args: [[3, 2, 4], 6], expected: [1, 2] },
+      { name: "same value twice", args: [[3, 3], 6], expected: [0, 1] },
+      { name: "negative numbers", args: [[-1, -2, -3, -4, -5], -8], expected: [2, 4] },
+    ],
+  },
+  {
+    slug: "balanced-brackets",
+    title: "Balanced brackets",
+    category: "Algorithms",
+    difficulty: "Easy",
+    statement:
+      "Return `true` if every bracket in `text` is closed by the same type in the correct order.\n\nThe text contains only `(`, `)`, `[`, `]`, `{` and `}`. An empty string is balanced.\n\nExample: `isBalanced(\"([])\")` returns `true`, and `isBalanced(\"(]\")` returns `false`.",
+    functionName: "isBalanced",
+    starters: starters("isBalanced", { text: "string" }, "boolean"),
+    tests: [
+      { name: "nested", args: ["([]{})"], expected: true },
+      { name: "wrong type", args: ["(]"], expected: false },
+      { name: "wrong order", args: ["([)]"], expected: false },
+      { name: "never closed", args: ["(("], expected: false },
+      { name: "empty", args: [""], expected: true },
+    ],
+  },
+  {
+    slug: "longest-unique-run",
+    title: "Longest unique run",
+    category: "Algorithms",
+    difficulty: "Medium",
+    statement:
+      "Return the length of the longest stretch of neighbouring characters in `text` that has no repeats.\n\nExample: `longestUnique(\"abcabcbb\")` returns `3`, for `abc`.",
+    functionName: "longestUnique",
+    starters: starters("longestUnique", { text: "string" }, "number"),
+    tests: [
+      { name: "repeating pattern", args: ["abcabcbb"], expected: 3 },
+      { name: "all the same", args: ["bbbbb"], expected: 1 },
+      { name: "run in the middle", args: ["pwwkew"], expected: 3 },
+      { name: "repeat outside the window", args: ["abba"], expected: 2 },
+      { name: "empty", args: [""], expected: 0 },
+    ],
+  },
+  {
+    slug: "merge-intervals",
+    title: "Merge intervals",
+    category: "Algorithms",
+    difficulty: "Medium",
+    statement:
+      "Each item in `intervals` is a `[start, end]` pair. Merge all pairs that overlap or touch, and return the result sorted by start.\n\nExample: `mergeIntervals([[1, 3], [2, 6], [8, 10]])` returns `[[1, 6], [8, 10]]`.",
+    functionName: "mergeIntervals",
+    starters: starters("mergeIntervals", { intervals: "[number, number][]" }, "[number, number][]"),
+    tests: [
+      { name: "one overlap", args: [[[1, 3], [2, 6], [8, 10]]], expected: [[1, 6], [8, 10]] },
+      { name: "touching", args: [[[1, 4], [4, 5]]], expected: [[1, 5]] },
+      { name: "unsorted input", args: [[[5, 7], [1, 2], [2, 4]]], expected: [[1, 4], [5, 7]] },
+      { name: "one inside another", args: [[[1, 10], [2, 3]]], expected: [[1, 10]] },
+      { name: "empty", args: [[]], expected: [] },
+    ],
+  },
+  {
+    slug: "trapped-rain",
+    title: "Trapped rain",
+    category: "Algorithms",
+    difficulty: "Hard",
+    statement:
+      "Each number in `heights` is the height of a wall one unit wide. Return how many units of water stay trapped between the walls after rain.\n\nExample: `trapRain([4, 2, 0, 3, 2, 5])` returns `9`.",
+    functionName: "trapRain",
+    starters: starters("trapRain", { heights: "number[]" }, "number"),
+    tests: [
+      { name: "several pools", args: [[0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]], expected: 6 },
+      { name: "one deep pool", args: [[4, 2, 0, 3, 2, 5]], expected: 9 },
+      { name: "only rising", args: [[1, 2, 3]], expected: 0 },
+      { name: "empty", args: [[]], expected: 0 },
+    ],
+  },
+  {
+    slug: "clean-palindrome",
+    title: "Clean palindrome",
+    category: "Algorithms",
+    difficulty: "Easy",
+    statement:
+      "Return `true` if `text` reads the same forwards and backwards once you ignore capital letters and everything that is not an English letter or a digit.\n\nExample: `isPalindrome(\"No lemon, no melon\")` returns `true`.",
+    functionName: "isPalindrome",
+    starters: starters("isPalindrome", { text: "string" }, "boolean"),
+    tests: [
+      test("spaces and commas", ["No lemon, no melon"], true),
+      test("not a palindrome", ["Interview"], false),
+      test("digits count", ["1a2"], false),
+      test("only punctuation", ["?!"], true),
+      test("odd length", ["Racecar"], true),
+    ],
+  },
+  {
+    slug: "best-trade",
+    title: "Best trade",
+    category: "Algorithms",
+    difficulty: "Easy",
+    statement:
+      "`prices` holds one price per day. You may buy once and sell once on a later day. Return the largest profit you can make, or `0` if no trade makes money.\n\nExample: `bestTrade([7, 1, 5, 3, 6, 4])` returns `5`: buy at 1 and sell at 6.",
+    functionName: "bestTrade",
+    starters: starters("bestTrade", { prices: "number[]" }, "number"),
+    tests: [
+      test("buy low, sell later", [[7, 1, 5, 3, 6, 4]], 5),
+      test("only falling", [[7, 6, 4, 3, 1]], 0),
+      test("lowest price comes last", [[3, 9, 1]], 6),
+      test("one day", [[5]], 0),
+    ],
+  },
+  {
+    slug: "group-anagrams",
+    title: "Group anagrams",
+    category: "Algorithms",
+    difficulty: "Medium",
+    statement:
+      "Put words made of the same letters into one group.\n\nKeep the groups in the order in which their first word appears, and keep the words of a group in their original order.\n\nExample: `groupAnagrams([\"tea\", \"tan\", \"eat\"])` returns `[[\"tea\", \"eat\"], [\"tan\"]]`.",
+    functionName: "groupAnagrams",
+    starters: starters("groupAnagrams", { words: "string[]" }, "string[][]"),
+    tests: [
+      test("three groups", [["eat", "tea", "tan", "ate", "nat", "bat"]], [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]]),
+      test("same letters, different counts", [["aab", "abb", "aba"]], [["aab", "aba"], ["abb"]]),
+      test("empty word", [[""]], [[""]]),
+      test("no words", [[]], []),
+    ],
+  },
+  {
+    slug: "product-of-others",
+    title: "Product of the others",
+    category: "Algorithms",
+    difficulty: "Medium",
+    statement:
+      "Return a list in which each position holds the product of every number in `nums` except the one at that position.\n\nDo it without division. Can you do it in one pass each way?\n\nExample: `productOfOthers([1, 2, 3, 4])` returns `[24, 12, 8, 6]`.",
+    functionName: "productOfOthers",
+    starters: starters("productOfOthers", { nums: "number[]" }, "number[]"),
+    tests: [
+      test("no zeros", [[1, 2, 3, 4]], [24, 12, 8, 6]),
+      test("one zero", [[2, 0, 4]], [0, 8, 0]),
+      test("two zeros", [[0, 3, 0]], [0, 0, 0]),
+      test("negative numbers", [[-1, 2, -3]], [-6, 3, -2]),
+    ],
+  },
+  {
+    slug: "count-islands",
+    title: "Count islands",
+    category: "Algorithms",
+    difficulty: "Medium",
+    statement:
+      "`grid` is a map: `1` is land and `0` is water. Land cells that touch up, down, left or right belong to the same island. Return the number of islands.\n\nExample: `countIslands([[1, 0], [0, 1]])` returns `2`, because corners do not touch.",
+    functionName: "countIslands",
+    starters: starters("countIslands", { grid: "number[][]" }, "number"),
+    tests: [
+      test("three islands", [[[1, 1, 0, 0], [1, 0, 0, 1], [0, 0, 1, 0]]], 3),
+      test("corners do not touch", [[[1, 0], [0, 1]]], 2),
+      test("a ring is one island", [[[1, 1, 1], [1, 0, 1], [1, 1, 1]]], 1),
+      test("only water", [[[0, 0]]], 0),
+      test("empty map", [[]], 0),
+    ],
+  },
+  {
+    slug: "fewest-coins",
+    title: "Fewest coins",
+    category: "Algorithms",
+    difficulty: "Medium",
+    statement:
+      "Return the smallest number of coins that add up to `amount`. You have as many of each coin as you need. Return `-1` if it cannot be done.\n\nExample: `fewestCoins([1, 5, 12], 15)` returns `3`: three fives beat 12 + 1 + 1 + 1.",
+    functionName: "fewestCoins",
+    starters: starters("fewestCoins", { coins: "number[]", amount: "number" }, "number"),
+    tests: [
+      test("the largest coin is a trap", [[1, 5, 12], 15], 3),
+      test("cannot be done", [[4, 6], 7], -1),
+      test("nothing to pay", [[2], 0], 0),
+      test("a larger amount", [[2, 5, 10, 50], 188], 10),
+    ],
+  },
+  {
+    slug: "course-plan",
+    title: "Course plan",
+    category: "Algorithms",
+    difficulty: "Medium",
+    statement:
+      "There are `count` courses, numbered from 0. Each pair `[a, b]` in `rules` means that course `b` must be finished before course `a`. Return `true` if all courses can be finished.\n\nExample: `canFinish(2, [[1, 0], [0, 1]])` returns `false`, because each course waits for the other.",
+    functionName: "canFinish",
+    starters: starters("canFinish", { count: "number", rules: "[number, number][]" }, "boolean"),
+    tests: [
+      test("a simple chain", [3, [[1, 0], [2, 1]]], true),
+      test("two courses wait for each other", [2, [[1, 0], [0, 1]]], false),
+      test("a loop away from the start", [5, [[1, 0], [2, 1], [3, 2], [2, 4], [1, 3]]], false),
+      test("two paths to one course", [4, [[1, 0], [2, 0], [3, 1], [3, 2]]], true),
+      test("no rules", [3, []], true),
+    ],
+  },
+  {
+    slug: "top-words",
+    title: "Top words",
+    category: "Algorithms",
+    difficulty: "Medium",
+    statement:
+      "Return the `k` most common words in `words`, most common first. When two words are equally common, the one that comes first in the alphabet wins.\n\nExample: `topWords([\"b\", \"a\", \"b\"], 1)` returns `[\"b\"]`.",
+    functionName: "topWords",
+    starters: starters("topWords", { words: "string[]", k: "number" }, "string[]"),
+    tests: [
+      test("clear winner", [["go", "js", "go", "py", "js", "go"], 2], ["go", "js"]),
+      test("ties use the alphabet", [["pear", "fig", "apple"], 2], ["apple", "fig"]),
+      test("k is larger than the list", [["a", "a", "b"], 5], ["a", "b"]),
+      test("no words", [[], 3], []),
+    ],
+  },
+  {
+    slug: "recent-cache",
+    title: "Least recently used cache",
+    category: "Algorithms",
+    difficulty: "Hard",
+    statement:
+      "Build a cache that holds at most `capacity` items.\n\n`get(key)` returns the value, or `-1` if the key is missing. `put(key, value)` stores a value. When the cache is full, `put` first removes the item that has not been read or written for the longest time.\n\nAim for constant time in both methods. The tests make a list of calls and compare what each `get` returns.",
+    functionName: "RecentCache",
+    starters: {
+      javascript: "class RecentCache {\n  constructor(capacity) {\n    // Write your solution here\n  }\n\n  get(key) {}\n\n  put(key, value) {}\n}\n",
+      typescript: "class RecentCache {\n  constructor(capacity: number) {\n    // Write your solution here\n  }\n\n  get(key: number): number {}\n\n  put(key: number, value: number): void {}\n}\n",
+      python: "class RecentCache:\n    def __init__(self, capacity):\n        # Write your solution here\n        pass\n\n    def get(self, key):\n        pass\n\n    def put(self, key, value):\n        pass\n",
+    },
+    drivers: {
+      javascript: "(Cache, capacity, calls) => { const c = new Cache(capacity); const out = []; for (const [k, v] of calls) { if (v === undefined) out.push(c.get(k)); else c.put(k, v); } return out; }",
+      python: "def drive(Cache, capacity, calls):\n    c = Cache(capacity)\n    out = []\n    for call in calls:\n        if len(call) == 1: out.append(c.get(call[0]))\n        else: c.put(*call)\n    return out\n",
+    },
+    tests: [
+      test("reads what was written", [2, [[1, 10], [1], [2]]], [10, -1]),
+      test("removes the oldest", [2, [[1, 1], [2, 2], [3, 3], [1], [2], [3]]], [-1, 2, 3]),
+      test("reading keeps an item fresh", [2, [[1, 1], [2, 2], [1], [3, 3], [1], [2]]], [1, 1, -1]),
+      test("writing again keeps an item fresh", [2, [[1, 1], [2, 2], [1, 5], [3, 3], [1], [2]]], [5, -1]),
+      test("room for one", [1, [[1, 1], [2, 2], [1], [2]]], [-1, 2]),
+    ],
+  },
+  {
+    slug: "edit-distance",
+    title: "Edit distance",
+    category: "Algorithms",
+    difficulty: "Hard",
+    statement:
+      "Return the smallest number of single-letter changes that turn `source` into `target`. A change inserts, deletes or replaces one letter.\n\nExample: `editDistance(\"cat\", \"cut\")` returns `1`.",
+    functionName: "editDistance",
+    starters: starters("editDistance", { source: "string", target: "string" }, "number"),
+    tests: [
+      test("one replacement", ["cat", "cut"], 1),
+      test("a mix of changes", ["kitten", "sitting"], 3),
+      test("from nothing", ["", "abc"], 3),
+      test("already equal", ["same", "same"], 0),
+      test("longer words", ["intention", "execution"], 5),
+    ],
+  },
+];
