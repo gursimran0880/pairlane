@@ -4,7 +4,7 @@
 
 Live coding interviews in one browser tab: a two-person video call, chat, and a shared code editor with tests that run in the browser.
 
-**Live:** https://pairlane-beta.vercel.app (choose "Try it now"; no sign-up). Calls between two different networks are not tested yet. See [What has been tested](#what-has-been-tested).
+**Live:** https://pairlane-beta.vercel.app (choose "Try it now"; no sign-up). See [What has been tested](#what-has-been-tested).
 
 ## The problem
 
@@ -85,7 +85,7 @@ Measured on 28 December 2026 with `npm run measure`: the live site and a local b
 
 The first-call row is a single sample each and varies a lot between runs.
 
-Between two different networks: **not measured yet.**
+A call between two different networks connected (see below), but its times were **not measured**.
 
 ## What has been tested
 
@@ -94,8 +94,9 @@ Between two different networks: **not measured yet.**
 - The 9 room and call tests also passed against hosted Supabase, on one laptop.
 - All of these also pass on GitHub Actions, where the room, call and database tests run again on a fresh copy of Supabase in Docker.
 - On the live site: the 10 code sandbox tests in Chrome and Edge, and 5 of the room and call tests.
+- By hand on the live site: a direct call connected between a laptop on home Wi-Fi and a phone on mobile data. One pair of networks, so others may still fail.
 
-Not tested yet: GitHub sign-in, a run of the scheduled daily cleanup (it is installed and active), two different networks, a real phone, Safari, and Firefox.
+Not tested yet: GitHub sign-in, a run of the scheduled daily cleanup (it is installed and active), automated tests on a real phone, Safari, and Firefox.
 
 ## Known limits
 
