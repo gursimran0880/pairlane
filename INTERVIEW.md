@@ -22,6 +22,10 @@ Numbers here come from the README's measured results. If you re-measure, update 
 
 **3. Two people pressing "Join call" at once.** Both sides could make offers, and one could answer an offer from a connection already replaced. Only the browser with the higher random id now makes offers, and each offer names its connection. A test joins at the same instant four times in a row. See `src/lib/call.ts`.
 
+**4. Calls that never connected on a slow computer.** All four call tests began to fail on my laptop, and so did the live site. A trace showed Chrome taking about 3 seconds for each setup step while it looked for video hardware. My retry sent a new offer every 6 seconds, and each new offer made the answer still on its way useless, so the call could never finish. A retry now repeats the same offer, and a repeated offer gets the same answer. A test makes both browsers slow on purpose. See `src/lib/call.ts`.
+
+**5. A frontend answer that never stops.** The worker trick does not work for a page, because a page needs the document. Removing the frame kept the app responsive, but the browser put the next preview into the same stuck process. Waiting did not help: Chrome kept that process for more than 9 seconds. Now every loop gets a small check before the page runs, and stops itself after a second. See `src/lib/loop-guard.ts`.
+
 ## Ten likely questions
 
 **1. How do you stop a candidate reading the interviewer's notes?**
@@ -30,8 +34,10 @@ Notes are in their own table with a policy that requires the interviewer role, l
 **2. Why is it safe to run someone else's code?**
 It runs in the reader's own browser, in a worker inside an iframe with `sandbox="allow-scripts"` and no `allow-same-origin`. That gives it an opaque origin, so there is no storage or session to read. A content security policy blocks the network. A test tries `fetch`, XHR, WebSocket, EventSource, `importScripts`, dynamic import, IndexedDB and caches while a local server counts connections. It counted none.
 
+Python and SQL run in the same kind of worker. It has no network, so the page downloads their files and hands them over. The policy allows WebAssembly but not `eval`. A frontend answer needs a document, so it gets its own frame with the same rules. There the test found that Chrome and Edge open a connection before they block a visit. No data is sent, and the README lists it as a limit.
+
 **3. How do you stop an endless loop?**
-JavaScript cannot interrupt itself, so the code must be on another thread. The iframe starts a worker, sets a timer, and calls `terminate()` after 3 seconds. The page also has a backstop that removes the whole iframe.
+JavaScript cannot interrupt itself, so the code must be on another thread. The iframe starts a worker, sets a timer, and calls `terminate()` after 3 seconds. The page also has a backstop that removes the whole iframe. For Python the clock starts after Python has loaded. A frontend answer has no worker, so each of its loops gets a check that stops it.
 
 **4. What happens if two people type in the same place?**
 Each character has a unique id and a reference to its neighbours, so both browsers order concurrent insertions the same way. Nobody's text is lost, though the result may need tidying. Undo affects only your own edits.
@@ -40,7 +46,7 @@ Each character has a unique id and a reference to its neighbours, so both browse
 A broadcast to one other person counts as two messages. The first edit after a pause goes out at once, and later ones are grouped every 200 ms with the cursor. That caps one person at about five sends a second, so a busy room uses about 20 of the 100 allowed. A test simulates 20 keys a second and checks the count.
 
 **6. Both people insert the starting code. Why does it not appear twice?**
-Each side builds the insertion with a fixed Yjs client id, computed from the problem. The two updates are identical, and applying the same update twice changes nothing.
+Each side builds the insertion with a fixed Yjs client id, computed from the problem, the language and the starting code. The two updates are identical, and applying the same update twice changes nothing.
 
 **7. How does a removed candidate lose access immediately?**
 Supabase checks channel permission when you join and then remembers it, so deleting the membership row is not enough. The channel name includes a number stored on the room. Removing someone raises it, everyone moves to the new channel, and the database refuses the removed person there.

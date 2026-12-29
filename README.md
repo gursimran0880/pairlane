@@ -41,8 +41,22 @@ flowchart LR
 - **No secret keys.** Browsers talk to Supabase directly with the public key. Postgres row-level security decides what each person can read or change. The web server never sees code, chat or invite tokens.
 - **Editing** uses Yjs. Changes are grouped into at most five messages a second per person, cursor moves included. A counter and a check after each pause detect lost messages and repair them.
 - **Saving:** the document is saved 1.5 seconds after typing stops, with a compare-and-swap so two saves can never overwrite each other. A copy stays in the browser until the server confirms.
-- **Running code:** a throwaway iframe with an opaque origin and no network starts a worker, and ends it after 3 seconds.
+- **Running code:** an iframe with an opaque origin and no network starts a new worker for every run, and ends it after 3 seconds. JavaScript runs as it is, TypeScript after its types are removed, Python in [Pyodide](https://pyodide.org) and SQL in [SQLite](https://sqlite.org), both as WebAssembly. The app serves these files itself.
+- **Frontend answers** open as a page in their own sandboxed iframe, with a preview. Only the person who presses Run sees one.
 - **Calls** go directly between the two browsers. Nothing is recorded.
+
+## Problems and languages
+
+| Category | Problems | Languages |
+|---|---|---|
+| Algorithms | 15 | JavaScript, TypeScript, Python |
+| Debugging | 5 | JavaScript, TypeScript, Python |
+| Practical JavaScript | 6 | JavaScript, TypeScript |
+| SQL | 7 | SQLite |
+| Frontend | 5 | HTML, CSS and JavaScript, with a live preview |
+| System design | 4 | Written notes, nothing to run |
+
+Problems live in [`src/lib/problems`](src/lib/problems). `npm run db:bundle` turns them into SQL for the database. Every one that has tests also has a reference answer in [`tests/solutions.ts`](tests/solutions.ts), in each language it offers. The browser tests check that the answer passes and that the starting code does not.
 
 ## Set up
 
@@ -89,7 +103,7 @@ A call between two different networks connected (see below), but its times were 
 
 ## What has been tested
 
-- 343 unit and database tests, including 300 random patterns of lost, repeated and late messages. (A separate run of 2,000 patterns also passed.)
+- 353 unit and database tests, including 300 random patterns of lost, repeated and late messages. (A separate run of 2,000 patterns also passed.)
 - 21 browser tests against the local stand-in, with Chrome and Edge as the two people: editing, refresh, offline work, chat, roles, a call with real moving video and audible sound from simulated devices, a blocked call, and attempts to escape the code sandbox.
 - The 9 room and call tests also passed against hosted Supabase, on one laptop.
 - All of these also pass on GitHub Actions, where the room, call and database tests run again on a fresh copy of Supabase in Docker.
@@ -101,6 +115,11 @@ Not tested yet: whether the daily cleanup deletes old rooms on the live database
 
 ## Known limits
 
+- **TypeScript types are removed, not checked.** A type mistake does not stop the code from running.
+- **The first Python run downloads about 6 MB.** Later visits use the browser's copy.
+- **No Java, C++ or Go.** Running them free would need a server for untrusted code, or downloads too large for a phone.
+- **A frontend preview can open an empty connection.** Chrome and Edge connect to a server before they apply the rule that blocks the visit. No data is sent, but that server could see the address of the person who pressed Run.
+- **A page that hangs on purpose** can block further previews until the browser ends it. The app itself keeps working.
 - **Some calls cannot connect.** There is no relay, so two strict networks (often mobile data or an office) may have no direct route. The app says so, and chat and code keep working. `/nettest` checks a network in advance.
 - **Test results can be faked by the person running them.** Tests share a worker with the code they check. The interviewer sees the code and can run it too.
 - **A script that uses huge amounts of memory** can still crash its browser tab. The time limit does not cover memory.
@@ -111,8 +130,8 @@ Not tested yet: whether the daily cleanup deletes old rooms on the live database
 
 ## Next steps
 
-A call relay (TURN), screen sharing, session replay, Python, scorecards, and group calls.
+A call relay (TURN), screen sharing, session replay, more languages, scorecards, and group calls.
 
 ## Credits
 
-Built with [Next.js](https://nextjs.org), [Supabase](https://supabase.com), [Yjs](https://yjs.dev), [y-codemirror.next](https://github.com/yjs/y-codemirror.next), [CodeMirror](https://codemirror.net), [Tailwind CSS](https://tailwindcss.com), [PGlite](https://pglite.dev), [Playwright](https://playwright.dev) and [Vitest](https://vitest.dev). STUN servers by Cloudflare and Google. Written with Claude Code.
+Built with [Next.js](https://nextjs.org), [Supabase](https://supabase.com), [Yjs](https://yjs.dev), [y-codemirror.next](https://github.com/yjs/y-codemirror.next), [CodeMirror](https://codemirror.net), [Pyodide](https://pyodide.org) (MPL-2.0), [sql.js](https://sql.js.org), [Sucrase](https://github.com/alangpierce/sucrase), [Acorn](https://github.com/acornjs/acorn), [Tailwind CSS](https://tailwindcss.com), [PGlite](https://pglite.dev), [Playwright](https://playwright.dev) and [Vitest](https://vitest.dev). STUN servers by Cloudflare and Google. Written with Claude Code.
