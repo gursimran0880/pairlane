@@ -13,8 +13,14 @@ const RULES = [
   ["keyword", /^\b(function|const|let|for|of|in|if|else|return|new)\b/], ["type", /^\b[A-Z]\w*/],
   ["function", /^\w+(?=\()/], ["property", /^(?<=\.)\w+/], ["operator", /^[=!<>+\-*/?:&|]+/], ["text", /^\w+/], ["text", /^\s+|^./],
 ];
+const only = (js, other) => RULES.map((rule) => (rule[0] in other ? [rule[0], other[rule[0]]] : rule)).filter((rule) => rule[1]);
+const LANG_RULES = {
+  js: RULES,
+  python: only(RULES, { comment: /^#.*/, number: /^\b(\d+|True|False|None)\b/, keyword: /^\b(def|for|in|if|elif|else|return|not|and|or|import|from)\b/ }),
+  sql: only(RULES, { comment: /^--.*/, string: /^'[^']*'/, keyword: /^\b(SELECT|FROM|LEFT|JOIN|ON|GROUP|ORDER|BY|DESC|AS|WHERE)\b/, type: null }),
+};
 /** ⟦me⟧ and ⟦sam⟧ in the source mark the two cursors. */
-export function highlight(line) {
+export function highlight(line, lang = "js") {
   let out = "", i = 0;
   while (i < line.length) {
     const cur = line.slice(i).match(/^⟦(\w+)⟧/);
@@ -23,7 +29,7 @@ export function highlight(line) {
       i += cur[0].length;
       continue;
     }
-    for (const [name, re] of RULES) {
+    for (const [name, re] of LANG_RULES[lang]) {
       const m = name === "property" ? (line[i - 1] === "." && line.slice(i).match(/^\w+(?!\w*\()/)) : line.slice(i).match(re);
       if (!m || (name === "keyword" && line[i - 1] === ".")) continue;
       out += name === "text" ? esc(m[0]) : `<span style="color:var(--code-${name})">${esc(m[0])}</span>`;
@@ -33,8 +39,8 @@ export function highlight(line) {
   }
   return out;
 }
-export const code = (src, { active, label = "Code editor" } = {}) =>
-  `<div class="code" role="img" aria-label="${label}">${src.split("\n").map((l, i) => `<div class="ln${i + 1 === active ? " on" : ""}"><i>${i + 1}</i><span>${highlight(l) || " "}</span></div>`).join("")}</div>`;
+export const code = (src, { active, label = "Code editor", lang } = {}) =>
+  `<div class="code" role="img" aria-label="${label}">${src.split("\n").map((l, i) => `<div class="ln${i + 1 === active ? " on" : ""}"><i>${i + 1}</i><span>${highlight(l, lang) || " "}</span></div>`).join("")}</div>`;
 
 export const TWO_SUM = `function twoSum(nums, target) {
   const seen = new Map();
@@ -76,6 +82,40 @@ const PROBLEM = {
     <p>Example: <code>isBalanced("([])")</code> returns <code>true</code>, and <code>isBalanced("(]")</code> returns <code>false</code>.</p>`,
 };
 
+Object.assign(PROBLEM, {
+  sql: `<h2>Top customers</h2>${level("Medium")}
+    <p>Return each customer’s <code>name</code> and the <code>total</code> they have spent, highest first.</p>
+    <p>Include customers with no orders, with a total of 0.</p>
+    <p><code>customers(id, name)</code><br><code>orders(id, customer_id, amount)</code></p>`,
+  web: `<h2>Accordion</h2>${level("Easy")}
+    <p>Make the three questions open and close when their button is pressed.</p>
+    <p>Only one answer may be open at a time. The buttons must also work from the keyboard.</p>`,
+  design: `<h2>URL shortener</h2>${level("Medium")}
+    <p>Design a service that turns a long link into a short one and sends visitors to the right page.</p>
+    <p>There are no tests. Write your answer, and use the prompts as a guide.</p>`,
+});
+
+// ---- Problem picker ----
+export const CATS = [["Algorithms", "algorithms"], ["Debugging", "debugging"], ["Practical JavaScript", "practical"], ["SQL", "sql"], ["Frontend", "frontend"], ["System design", "system-design"]];
+const IN = { Algorithms: "JavaScript, TypeScript, Python", Debugging: "JavaScript, TypeScript, Python", "Practical JavaScript": "JavaScript, TypeScript", SQL: "SQL", Frontend: "HTML, CSS, JS", "System design": "Written answer" };
+// The five algorithm problems are the app's own. The other titles are samples.
+const SHOWN = [["Two sum", "Algorithms", "Easy"], ["Balanced brackets", "Algorithms", "Easy"], ["Longest unique run", "Algorithms", "Medium"], ["Merge intervals", "Algorithms", "Medium"], ["Trapped rain", "Algorithms", "Hard"],
+  ["Broken countdown", "Debugging", "Easy"], ["Debounce", "Practical JavaScript", "Medium"], ["Top customers", "SQL", "Medium"], ["Accordion", "Frontend", "Easy"], ["URL shortener", "System design", "Medium"]];
+const catIcon = (c) => icon(CATS.find(([n]) => n === c)[1], 20);
+const pickSelect = (label, options) => `<label class="psel">${label}<span class="select"><select class="field">${options.map((o) => `<option>${o}</option>`).join("")}</select>${icon("down", 18)}</span></label>`;
+/** `chosen` marks the room's problem. On the practice page each row is a link instead. */
+export function picker({ chosen = "", current = "", cat = "All", query = "", show = SHOWN } = {}) {
+  const list = show.filter(([t, c]) => (cat === "All" || c === cat) && t.toLowerCase().includes(query.toLowerCase()));
+  return `<div class="picker"><div class="ptop"><label class="psearch">${icon("search", 18)}<input class="field" type="search" placeholder="Search problems" aria-label="Search problems" value="${query}"></label>
+      <div class="seg level-pick" role="group" aria-label="Difficulty"><div>${["Any", "Easy", "Medium", "Hard"].map((d, i) => `<button type="button" aria-pressed="${!i}">${i ? icon(`level-${i}`, 18) : ""}${d}</button>`).join("")}</div></div></div>
+    <div class="psels">${pickSelect("Category", [cat === "All" ? "All categories" : cat])}${pickSelect("Difficulty", ["Any"])}</div>
+    <div class="pbody"><div class="prail" role="group" aria-label="Category"><button type="button" aria-pressed="${cat === "All"}">${icon("results", 20)}All categories</button>${CATS.map(([n, ic]) => `<button type="button" aria-pressed="${cat === n}">${icon(ic, 20)}${n}</button>`).join("")}</div>
+    ${list.length ? `<ul class="plist">${list.map(([t, c, d]) => `<li><button type="button" ${chosen ? `aria-pressed="${t === chosen}"` : ""}>${catIcon(c)}<span class="pt"><b>${t}${t === current ? ` <em>In use</em>` : ""}</b><span>${c}${IN[c] === c ? "" : `<span class="in"> · ${IN[c]}</span>`}</span></span>${level(d)}${chosen ? `<span class="pin">${t === chosen ? icon("saved", 20) : ""}</span>` : icon("next", 18)}</button></li>`).join("")}</ul>` : `<div class="pnone"><p><b>No problems match “${query}”.</b></p>${btn("Clear search and filters")}</div>`}</div></div>`;
+}
+export const problemField = (name = "Two sum", d = "Easy") => `<button type="button" class="field pfield" aria-haspopup="dialog"><span>${name}</span>${level(d)}${icon("down", 18)}</button>`;
+const pickerDialog = `<div class="shade"></div><div class="dialog pick-dialog" role="dialog" aria-label="Choose a problem"><div class="dhead"><h2>Choose a problem</h2>${btn("Close", { ic: "close", only: 1, kind: "quiet" })}</div>
+  ${picker({ chosen: "Merge intervals", current: "Two sum" })}<div class="dfoot"><p class="mute small">Changes for both of you. Each problem keeps its own code.</p>${btn("Cancel", { cls: "cancel" })}${btn("Use this problem", { kind: "primary" })}</div></div>`;
+
 const T = (name, ms, state = "passed", extra = "") => ({ name, ms, state, extra });
 // Both result sets were produced by running these programs in the live app.
 export const RUN_FAIL = [
@@ -91,6 +131,51 @@ export const results = (tests, by) => {
   return `<div class="results"><p class="sum"><span class="${all ? "ok" : "bad"}">${icon(all ? "passed" : "failed", 20)}${ok} of ${tests.length} tests passed</span>${by ? `<span class="mute"> · run by ${by}</span>` : ""}</p><ul>${tests.map(row).join("")}</ul></div>`;
 };
 
+// ---- SQL, frontend, written answers and Python ----
+const TOP_CUSTOMERS = `SELECT c.name, SUM(o.amount) AS total
+FROM customers c
+JOIN orders o ON o.customer_id = c.id⟦sam⟧
+GROUP BY c.id
+ORDER BY total DESC;⟦me⟧
+`;
+const table = (cols, rows, title, note, missing) => `<div class="rows"><p class="rtitle"><b>${title}</b><span class="mute">${note}</span></p><div class="rwrap"><table><thead><tr>${cols.map((c, i) => `<th${i ? ' class="n"' : ""}>${c}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => `<td${i ? ' class="n"' : ""}>${v}</td>`).join("")}</tr>`).join("")}${missing ? `<tr class="gone"><td colspan="${cols.length}">${icon("failed", 16)}${missing}</td></tr>` : ""}</tbody></table></div></div>`;
+const ROWS = [["Ana", "120"], ["Ben", "80"], ["Chloe", "45.5"]];
+// Both tables come from running this query, and a correct one, in SQLite.
+export const sqlCompare = `<div class="compare">${table(["name", "total"], ROWS, "Your result", "3 rows", "Row missing")}${table(["name", "total"], [...ROWS, ["Dev", "0"]], "Expected", "4 rows")}</div>`;
+const RUN_SQL = [T("everyone has ordered", "0.1"), T("a customer with no orders", "0.1", "failed", sqlCompare)];
+
+const ACCORDION = `const items = document.querySelectorAll(".item");
+
+for (const item of items) {
+  const button = item.querySelector("button");⟦sam⟧
+  button.addEventListener("click", () => {
+    const open = item.classList.contains("open");
+    items.forEach((i) => i.classList.remove("open"));
+    item.classList.toggle("open", !open);⟦me⟧
+  });
+}
+`;
+const QA = [["Can I change my order?", "Yes, until it leaves the warehouse."], ["How long does delivery take?", ""], ["Can I return an item?", ""]];
+const preview = `<div class="preview"><div class="pbar"><span>${icon("preview", 18)}Preview</span><span class="mute small">Updates as you type</span>${btn("Reload preview", { ic: "reset", only: 1, kind: "quiet" })}</div>
+  <div class="page" role="img" aria-label="Preview of the page being built">${QA.map(([q, a]) => `<div class="qa ${a ? "open" : ""}"><span class="q">${q}</span>${a ? `<p>${a}</p>` : ""}</div>`).join("")}</div></div>`;
+const files = `<div class="files-tabs" role="tablist" aria-label="Files">${["HTML", "CSS", "JS"].map((n) => `<button type="button" role="tab" aria-selected="${n === "JS"}">${n}</button>`).join("")}</div>`;
+
+const PROMPTS = [["What it must do", 1], ["How much traffic and data", 1], ["The API", 1], ["What is stored, and where", 0], ["The main parts and how they connect", 0], ["What happens when a part fails", 0], ["What you would trade away", 0]];
+export const prompts = `<div class="prompts"><p class="phead" role="heading" aria-level="3">Prompts <span class="mute">${PROMPTS.filter((q) => q[1]).length} of ${PROMPTS.length} covered</span></p><ul>${PROMPTS.map(([q, on]) => `<li><button type="button" role="checkbox" aria-checked="${!!on}">${icon(on ? "box-done" : "box", 20)}<span>${q}</span></button></li>`).join("")}</ul></div>`;
+const answer = `<div class="answer"><div class="paper" role="img" aria-label="Written answer"><p>Must do: make a short link, and send visitors to the long one quickly. Links never expire.</p><p>Traffic: about 100 visits for every link made, so reading matters most. I’d assume 1 million new links a month.</p><p>API<br>POST /links takes a long URL and returns a short code.<br>GET /:code redirects.</p><p>What is stored: the code, the long URL<span class="caret peer"><b>Sam</b></span></p></div>${prompts}</div>`;
+
+const TWO_SUM_PY = `def two_sum(nums, target):
+    seen = {}
+    for i, n in enumerate(nums):⟦sam⟧
+        if target - n in seen:
+            return [seen[target - n], i]
+        seen[n] = i⟦me⟧
+`;
+export const gettingPython = `<div class="ready" role="status"><p class="rhead">${icon("busy", 22)}Getting Python ready…</p><p class="mute">The first run takes longer. You can keep typing.</p></div>`;
+
+export const pythonFailed = `<div class="ready" role="alert"><p class="rhead bad">${icon("alert", 22)}Python could not start</p><p class="mute">Check your connection, then run the tests again. Your code is saved.</p></div>`;
+export const sqlError = `<div class="results"><p class="sum"><span class="bad">${icon("failed", 20)}0 of 2 tests passed</span></p><p class="bad" style="margin-top:8px">The query returned no result. Write a SELECT.</p></div>`;
+
 const who = (id) => `<span class="who ${id}" aria-hidden="true">${id === "sam" ? "S" : "Y"}</span>`;
 export const message = (id, time, text) => `<div class="msg">${who(id)}<div><p class="by"><b>${id === "sam" ? "Sam" : "You"}</b> ${time}</p><p>${text}</p></div></div>`;
 const CHAT = [
@@ -100,7 +185,7 @@ const CHAT = [
   message("sam", "10:12", "It pairs the 3 with itself. I'll skip that case."),
 ].join("");
 export const composer = (value = "", { off, focus } = {}) => `<form class="composer" onsubmit="return false"><input class="field ${focus ? "is-focus" : ""}" aria-label="Message" placeholder="${off ? "The interview has ended" : "Message"}" value="${value}" ${off ? "disabled" : ""}>${btn("Send", { ic: "send", attrs: value ? "" : "disabled" })}</form>`;
-const chat = `<div class="chat"><h2 class="cap">Chat</h2><div class="log">${CHAT}</div><p class="typing">Sam is typing…</p>${composer()}</div>`;
+const chatBox = (lines) => `<div class="chat"><h2 class="cap">Chat</h2><div class="log">${lines}</div><p class="typing">Sam is typing…</p>${composer()}</div>`;
 
 const notes = `<div class="notes"><label for="notes-ID">Private notes</label><p class="mute small">${icon("notes", 16)}Only you can read these. The candidate cannot.</p>
   <textarea id="notes-ID" class="field">Read the problem out loud before typing.
@@ -110,10 +195,15 @@ Chose a map right away, explained why it beats two loops.
 Bug: matches an element with itself. Found it from the second test without a hint.</textarea><p class="mute small saved">${icon("saved", 16)}Saved</p></div>`;
 
 // ---- Language, theme and code size ----
-export const LANGS = [["JavaScript", ""], ["TypeScript", ""], ["Python", "Loads once, then runs in your browser"]];
-export const langButton = (open) => `<button type="button" class="btn lang" aria-haspopup="menu" aria-expanded="${!!open}" aria-label="Language: JavaScript"><span>JavaScript</span>${icon("down", 16)}</button>`;
+export const LANGS = [["JavaScript", "", "lang-js"], ["TypeScript", "", "lang-ts"], ["Python", "The first run takes longer", "lang-python"]];
+export const langButton = (open, name = "JavaScript") => {
+  const [, , ic] = LANGS.find(([l]) => l === name) ?? [, , { SQL: "lang-sql", "HTML, CSS, JS": "lang-web", "Written answer": "lang-text" }[name]];
+  // SQL, frontend and written problems have one language, so there is nothing to choose.
+  if (!LANGS.some(([l]) => l === name)) return `<span class="one-lang">${icon(ic, 18)}${name}</span>`;
+  return `<button type="button" class="btn lang" aria-haspopup="menu" aria-expanded="${!!open}" aria-label="Language: ${name}">${icon(ic, 18)}<span>${name}</span>${icon("down", 16)}</button>`;
+};
 const tick = (on) => (on ? icon("saved", 18) : `<i class="gap"></i>`);
-export const langMenu = (note) => `<div class="menu" role="menu" aria-label="Language">${LANGS.map(([l, h], i) => `<button type="button" role="menuitemradio" aria-checked="${!i}">${tick(!i)}<span>${l}${h ? `<small>${h}</small>` : ""}</span></button>`).join("")}<p>${note}</p></div>`;
+export const langMenu = (note) => `<div class="menu" role="menu" aria-label="Language">${LANGS.map(([l, h, ic], i) => `<button type="button" role="menuitemradio" aria-checked="${!i}">${tick(!i)}${icon(ic, 18)}<span>${l}${h ? `<small>${h}</small>` : ""}</span></button>`).join("")}<p>${note}</p></div>`;
 export const themeButton = (open) => `<button type="button" class="btn square theme" aria-label="Theme and code size" aria-haspopup="dialog" aria-expanded="${!!open}">${icon("sun", 18)}${icon("moon", 18)}</button>`;
 const THEMES = [["System", "device"], ["Light", "sun"], ["Dark", "moon"]];
 /** `on` is the chosen theme. System follows the phone or laptop's own setting. */
@@ -121,12 +211,12 @@ export const themePick = (on = "System") => `<fieldset class="seg"><legend>Theme
 export const sizePick = (n = 14) => `<div class="size"><span>${icon("text-size", 18)}Code size</span><span>${btn("Smaller code", { ic: "minus", only: 1 })}<b>${n}</b>${btn("Larger code", { ic: "plus", only: 1 })}</span></div>`;
 export const viewMenu = (on, size = true) => `<div class="menu view" role="dialog" aria-label="Theme and code size">${themePick(on)}${size ? sizePick() : ""}<p>Only changes your screen.</p></div>`;
 const LANG_NOTE = "Changes for both of you. Each language keeps its own code.";
-const strip = (right) => `<div class="strip-bar">${langButton()}${right}</div>`;
+const strip = (right, name) => `<div class="strip-bar">${langButton(false, name)}${right}</div>`;
 
 /** The room menu. Its connection figures and End interview button continue below. */
 const roomMenu = `<div class="shade"></div><div class="dialog" role="dialog" aria-label="Frontend screen"><div class="dhead"><h2>Frontend screen</h2>${btn("Close")}</div>
   <div class="dsec"><label>Invite link</label><p class="mute small">Anyone with this link can take the candidate’s seat.</p><div class="copy"><input class="field mono" readonly value="https://pairlane-beta.vercel.app/join#…" aria-label="Invite link">${btn("Copy", { ic: "copy" })}</div>${btn("Remove Sam and replace link")}</div>
-  <div class="dsec"><label>Problem</label><span class="select"><select class="field" aria-label="Problem"><option>Two sum</option></select>${icon("down", 18)}</span><p class="mute small">Each problem keeps its own code.</p></div>
+  <div class="dsec"><label>Problem</label>${problemField()}<p class="mute small">Each problem keeps its own code.</p></div>
   <div class="dsec">${themePick("System")}${sizePick(16)}<p class="mute small">Only changes your screen.</p></div></div>`;
 
 // ---- Video ----
@@ -149,23 +239,39 @@ export function tile(state = "connected", { style = "" } = {}) {
     <div class="bar">${btn("Mute microphone", { ic: "mic", only: 1 })}${btn("Turn camera off", { ic: "camera", only: 1 })}${btn("Move", { ic: "move", kind: "quiet", cls: "grip", attrs: `aria-label="Move the video. Use the arrow keys."` })}${btn("Leave", { ic: "leave-call", kind: "danger", cls: "leave", attrs: `aria-label="Leave call"` })}</div></section>`;
 }
 
-const TABS = [["problem", "Problem"], ["code", "Code"], ["results", "Results"], ["chat", "Chat"], ["notes", "Notes"]];
-export const tabbar = (on, names = TABS.map((t) => t[0]), unread = 0) =>
+const TABS = [["problem", "Problem"], ["code", "Code"], ["results", "Results"], ["preview", "Preview"], ["answer", "Answer"], ["chat", "Chat"], ["notes", "Notes"]];
+export const tabbar = (on, names = ["problem", "code", "results", "chat", "notes"], unread = 0) =>
   `<nav class="tabbar" aria-label="Panels">${TABS.filter(([k]) => names.includes(k)).map(([k, l]) => `<button type="button" ${k === on ? 'aria-current="page"' : ""}>${icon(k, 20)}<span>${l}</span>${k === "chat" && unread ? `<em aria-label="${unread} unread">${unread}</em>` : ""}</button>`).join("")}</nav>`;
 export const sideTabs = (on) => `<div class="tabs">${["problem", "notes"].map((k) => `<button type="button" aria-pressed="${k === on}">${k === "problem" ? "Problem" : "Notes"}</button>`).join("")}</div>`;
 
 let uid = 0;
+const says = (a, b, c, d) => [message("you", "10:04", a), message("sam", "10:06", b), message("you", "10:11", c), message("sam", "10:12", d)].join("");
+/** What changes with the kind of problem. Everything else in the room stays where it is. */
+const KINDS = {
+  code: { title: "Frontend screen", problem: PROBLEM.two, lang: "JavaScript", editor: code(TWO_SUM, { active: 7 }), out: results(RUN_FAIL, "Sam"), chat: CHAT, run: "tests" },
+  python: { title: "Frontend screen", problem: PROBLEM.two.replace("twoSum(", "two_sum("), lang: "Python", editor: code(TWO_SUM_PY, { active: 6, lang: "python" }), out: gettingPython, run: "wait",
+    chat: says("Hi Sam. Use any language you like.", "Python, please.", "Go ahead. I’ve switched it for both of us.", "Thanks. Running it now.") },
+  sql: { title: "Backend screen", problem: PROBLEM.sql, lang: "SQL", editor: code(TOP_CUSTOMERS, { active: 5, lang: "sql" }), out: results(RUN_SQL, "Sam"), run: "tests",
+    chat: says("Hi Sam. Take a minute to read the problem first.", "OK. I’ll join the two tables.", "Who is missing from your result?", "Dev. A plain join drops people with no orders.") },
+  web: { title: "Frontend screen", problem: PROBLEM.web, lang: "HTML, CSS, JS", editor: files + code(ACCORDION, { active: 8 }), out: preview, tabs: ["problem", "code", "preview", "chat", "notes"],
+    chat: says("Hi Sam. The HTML and CSS are ready. Start with the JS.", "OK, one click handler for each button.", "What happens if I press the open one again?", "It closes. That’s the last line.") },
+  design: { title: "Backend screen", problem: PROBLEM.design + prompts, lang: "Written answer", editor: answer, out: "", tabs: ["problem", "answer", "chat", "notes"],
+    chat: says("Hi Sam. Talk me through it as you write.", "Sure. I’ll start with what it must do.", "How did you get to 100 visits a link?", "It’s a guess. I’d want to check real numbers.") },
+};
+
 /** `side` is the left column on a laptop, `tab` the one open panel on a phone. */
-function room({ side = "problem", tab = "code", call = "connected", unread = 0, theme = "dark", open = "" }) {
-  return `<div class="screen-in ${theme} room" data-tab="${tab}">
-    <header class="top">${brandMark(24)}<div class="title"><p>Frontend screen</p><p class="presence"><span class="dot"></span>Sam is online</p></div>
-      <span class="save">${icon("saved", 16)}Saved</span><span class="pop">${langButton(open === "lang")}${open === "lang" ? langMenu(LANG_NOTE) : ""}</span><span class="pop">${themeButton(open === "view")}${open === "view" ? viewMenu(theme === "dark" ? "Dark" : "Light") : ""}</span>${btn("Room", { ic: "room" })}${btn(`Run<span class="wide"> tests</span>`, { kind: "primary", ic: "run" })}</header>
+function room({ kind = "code", side = "problem", tab = "code", call = "connected", unread = 0, theme = "dark", open = "" }) {
+  const k = KINDS[kind];
+  const run = !k.run ? "" : k.run === "wait" ? `<button type="button" class="btn primary" disabled>${icon("busy", 18)}<span>Run<span class="wide"> tests</span></span></button>` : btn(`Run<span class="wide"> tests</span>`, { kind: "primary", ic: "run" });
+  return `<div class="screen-in ${theme} room k-${kind}" data-tab="${tab}">
+    <header class="top">${brandMark(24)}<div class="title"><p>${k.title}</p><p class="presence"><span class="dot"></span>Sam is online</p></div>
+      <span class="save">${icon("saved", 16)}Saved</span><span class="pop">${langButton(open === "lang", k.lang)}${open === "lang" ? langMenu(LANG_NOTE) : ""}</span><span class="pop">${themeButton(open === "view")}${open === "view" ? viewMenu(theme === "dark" ? "Dark" : "Light") : ""}</span>${btn("Room", { ic: "room" })}${run}</header>
     <main class="panes">
-      <section class="pane side" aria-label="Problem and notes">${sideTabs(side)}<div class="problem" ${side === "notes" ? "data-off" : ""}>${PROBLEM.two}</div><div class="notes-wrap" ${side === "problem" ? "data-off" : ""}>${notes.replaceAll("ID", ++uid)}</div></section>
-      <section class="pane editor" aria-label="Code">${strip(`<span class="mute small saved">${icon("saved", 16)}Saved</span>`)}${code(TWO_SUM, { active: 7 })}</section>
-      <section class="pane chat-wrap" aria-label="Chat">${chat}</section>
-      <section class="pane out" aria-label="Test results">${results(RUN_FAIL, "Sam")}</section>
-    </main>${tabbar(tab, undefined, unread)}${tile(call)}${open === "room" ? roomMenu : ""}</div>`;
+      <section class="pane side" aria-label="Problem and notes">${sideTabs(side)}<div class="problem" ${side === "notes" ? "data-off" : ""}>${k.problem}</div><div class="notes-wrap" ${side === "problem" ? "data-off" : ""}>${notes.replaceAll("ID", ++uid)}</div></section>
+      <section class="pane editor" aria-label="${kind === "design" ? "Answer" : "Code"}">${strip(`<span class="mute small saved">${icon("saved", 16)}Saved</span>`, k.lang)}${k.editor}</section>
+      <section class="pane chat-wrap" aria-label="Chat">${chatBox(k.chat)}</section>
+      ${k.out ? `<section class="pane out" aria-label="${kind === "web" ? "Preview" : "Test results"}">${k.out}</section>` : ""}
+    </main>${tabbar(tab, k.tabs, unread)}${tile(call)}${open === "room" ? roomMenu : open === "pick" ? pickerDialog : ""}</div>`;
 }
 
 function practice({ tab = "code", theme = "dark", open = "" }) {
@@ -175,6 +281,9 @@ function practice({ tab = "code", theme = "dark", open = "" }) {
       <section class="pane editor" aria-label="Code">${strip(themeButton())}${code(BRACKETS, { active: 9 })}</section>
       <section class="pane out" aria-label="Test results">${results(RUN_PASS)}</section></main>${tabbar(tab, ["problem", "code", "results"])}</div>`;
 }
+
+const practiceList = (theme = "light") => `<div class="screen-in ${theme} rooms plain"><header class="site">${lockup()}<span class="acts">${themeButton()}</span></header>
+  <main><h1>Practice</h1><p class="mute sub1">Solve a problem on your own. Your code stays in this browser.</p>${picker()}</main></div>`;
 
 const home = (theme = "light") => `<div class="screen-in ${theme} home"><div class="art" aria-hidden="true"></div>
   <header class="site">${lockup()}<span class="acts">${themeButton()}${btn("Interviewer sign-in", { ic: "sign-in" })}</span></header>
@@ -192,13 +301,28 @@ const join = () => `<div class="screen-in light join"><div class="art" aria-hidd
 const ROOMS = [["Backend screen", "Merge intervals", "", "12/29/2026", 1], ["Frontend screen", "Two sum", "Sam", "12/28/2026", 1], ["Second round", "Trapped rain", "Priya", "12/22/2026", 0], ["Intern screen", "Balanced brackets", "Leo", "12/18/2026", 0]];
 const rooms = () => `<div class="screen-in light rooms"><header class="site">${lockup()}<span class="acts">${themeButton()}<button type="button" class="link">Sign out</button></span></header>
   <main><h1>Your interviews</h1><form class="create" onsubmit="return false"><label>Title<input class="field" placeholder="Frontend screen"></label>
-    <label>Problem<span class="select"><select class="field"><option>Two sum (Easy)</option></select>${icon("down", 18)}</span></label>${btn("Create room", { kind: "primary", ic: "plus" })}</form>
+    <label>Problem${problemField()}</label>${btn("Create room", { kind: "primary", ic: "plus" })}</form>
     <ul class="list">${ROOMS.map(([t, p, c, d, open]) => `<li><a href="#"><span class="t">${t}</span><span class="m">${p} · ${c || "No candidate yet"} · ${d}</span><span class="chip ${open ? "open" : ""}">${open ? `<span class="dot"></span>Open` : "Ended"}</span>${icon("next", 18)}</a></li>`).join("")}</ul>
     <p class="mute small">Rooms are deleted 30 days after they are created.</p></main></div>`;
 
 // id: [group, caption, width, height ("auto" shows the whole scrolling page), html]
 const L = [1366, 768], P = [390, 844];
 export const screens = {
+  "practice-list-laptop": ["Choosing a problem", "Practice page, whole page", 1366, "auto", practiceList()],
+  "practice-list-phone": ["Choosing a problem", "Practice page, whole page", 390, "auto", practiceList()],
+  "picker-room-laptop": ["Choosing a problem", "In a room, from the room menu", ...L, room({ open: "pick" })],
+  "picker-room-phone": ["Choosing a problem", "In a room", ...P, room({ open: "pick" })],
+  "sql-laptop": ["SQL", "Laptop", ...L, room({ kind: "sql" })],
+  "sql-code-phone": ["SQL", "Code", ...P, room({ kind: "sql" })],
+  "sql-results-phone": ["SQL", "Results", ...P, room({ kind: "sql", tab: "results" })],
+  "web-laptop": ["Frontend", "Laptop", ...L, room({ kind: "web" })],
+  "web-code-phone": ["Frontend", "Code", ...P, room({ kind: "web" })],
+  "web-preview-phone": ["Frontend", "Preview", ...P, room({ kind: "web", tab: "preview" })],
+  "design-laptop": ["System design", "Laptop", ...L, room({ kind: "design" })],
+  "design-answer-phone": ["System design", "Answer", ...P, room({ kind: "design", tab: "answer" })],
+  "design-problem-phone": ["System design", "Problem and prompts", ...P, room({ kind: "design", tab: "problem" })],
+  "python-laptop": ["Python", "Laptop, first run", ...L, room({ kind: "python" })],
+  "python-phone": ["Python", "First run", ...P, room({ kind: "python", tab: "results" })],
   "home-laptop": ["Home", "Laptop", ...L, home()],
   "home-phone": ["Home", "Phone, whole page", 390, "auto", home()],
   "room-laptop": ["Interview room", "Laptop, problem open", ...L, room({})],

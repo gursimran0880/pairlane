@@ -1,7 +1,7 @@
 import { colors, syntax, reference } from "./tokens.mjs";
 import { icon, icons } from "./icons.mjs";
 import { sharedEdge, laneP } from "./logo.mjs";
-import { screens, btn, notice, tile, tabbar, sideTabs, message, composer, results, row, level, code, langMenu, themePick, sizePick, RUN_FAIL } from "./screens.mjs";
+import { screens, btn, notice, tile, tabbar, sideTabs, message, composer, results, row, level, code, langMenu, themePick, sizePick, RUN_FAIL, gettingPython, pythonFailed, sqlError, sqlCompare, prompts } from "./screens.mjs";
 
 const shot = (id) => {
   const [group, cap, w, h] = screens[id];
@@ -54,6 +54,9 @@ const LANG_FILES = [
   ["src/lib/session.ts, room-api.ts", "Separate shared code for each problem and language; switching for both people."],
   ["src/lib/runner.ts, public/runner/frame.js, next.config.ts", "Running the tests in each language."],
   ["src/components/code-editor.tsx, room-view.tsx, practice.tsx", "Colouring for each language, and the selector itself."],
+  ["src/components/problem-picker.tsx (new)", "Search, category and difficulty. Used by the practice page, creating a room and the room menu."],
+  ["src/components/results-panel.tsx", "SQL tables and the Python loading message."],
+  ["src/components/preview.tsx, answer.tsx (new)", "The live preview for frontend problems, and the writing area with prompts for system design."],
 ];
 const SAMPLE = `// Longest stretch with no repeated character
 function longestUnique(text) {
@@ -103,7 +106,12 @@ ${concept([96, 32, 16].map((s) => c(laneP("#3A3732", "#C79C88"), s)).join(""), "
 <section class="band night" id="mockups"><div class="in"><h2>Mockups</h2><p class="sub">Live pages, not pictures, using the app’s own wording. Names, messages and dates are samples; the people are drawings. The test results come from running this code in the live app.</p>
 <div class="flip"><span>Show the mockups below in</span>${flip}</div>
 ${group("Theme", "New. System follows the phone or laptop’s own setting and is the default. The choice sits beside the sign-in button, in the room’s top bar, and in the room menu on a phone. It only changes your own screen, so the other person can use a different one.", [["mixed one", ["room-light-laptop", "room-light-phone"]], ["mixed one", ["home-dark-laptop", "home-dark-phone"]]], "fixed")}
-${group("Language", "New, and not working yet: the live app runs JavaScript only. The language belongs to the room, so both people always see and run the same thing. On a phone it sits above the code, and theme and code size move into the room menu.", [["mixed one", ["language-laptop", "room-menu-phone"]]], "fixed")}
+${group("Language", "New. The language belongs to the room, so both people always see and run the same thing. SQL, frontend and written problems have only one, so the menu becomes a plain label. On a phone it sits above the code, and theme and code size move into the room menu.", [["mixed one", ["language-laptop", "room-menu-phone"]]], "fixed")}
+${group("Choosing a problem", "New. One picker for the practice page, creating a room and the room menu: search, category and difficulty. In a room, nothing changes until you press the button. The five algorithm problems are the app’s own; the other titles are samples.", [["mixed one", ["practice-list-laptop", "practice-list-phone"]], ["mixed one", ["picker-room-laptop", "picker-room-phone"]]])}
+${group("SQL problems", "New. Your rows beside the expected rows. A missing row is marked.", [["mixed", ["sql-laptop", "sql-code-phone", "sql-results-phone"]]])}
+${group("Frontend problems", "New. The preview sits beside the code and updates as you type, so there is no Run button. The page being built keeps its own look in both themes.", [["mixed", ["web-laptop", "web-code-phone", "web-preview-phone"]]])}
+${group("System design problems", "New. A shared writing area with prompts to tick off. No tests, so no Run button. On a phone the prompts sit under the problem.", [["mixed", ["design-laptop", "design-answer-phone", "design-problem-phone"]]])}
+${group("Getting Python ready", "New. Only the first Python run shows this.", [["mixed", ["python-laptop", "python-phone"]]])}
 ${group("Home", "The two lit edges carry the eye from the words to the product.", [["mixed", ["home-laptop", "home-phone"]]])}
 ${group("Interview room", `Chat moves under the problem, so at 1366 × 768 code grows from about 30% of the window to <span id="share">about half</span>. The video starts over the empty end of the results and can be dragged anywhere.`, [["", ["room-laptop", "room-notes-laptop"]], ["phones", ["room-code-phone", "room-chat-phone", "room-results-phone", "room-notes-phone"]]])}
 ${group("No direct connection", "The video tile says what still works and offers the next step. Nothing else in the room stops.", [["mixed", ["no-direct-laptop", "no-direct-phone"]]])}
@@ -135,6 +143,7 @@ ${group("Solo practice", "The same panels as the room, without the second person
 <div class="set dark"><h4>Chat</h4><div class="stack"><div class="panelbox"><div style="padding:14px 16px;display:grid;gap:12px">${message("you", "10:11", "What does the second test tell you?")}${message("sam", "10:12", "It pairs the 3 with itself.")}</div><p class="typing">Sam is typing…</p>${composer("Good. How would you fix it?", { focus: true })}</div><div class="panelbox"><p class="bad small" style="padding:14px 16px 0;display:flex;gap:8px">${icon("alert", 18)}<span>Not sent. Could not reach the server. Check your connection and try again.</span></p>${composer("Good. How would you fix it?")}</div><div class="panelbox"><p class="mute" style="padding:14px 16px">No messages yet.</p>${composer("", { off: true })}</div></div></div>
 </div>
 <div class="set dark wide-set"><h4>Results</h4><div class="grid g2"><div class="stack"><div class="panelbox"><p class="mute" style="padding:14px 16px">Run the tests to see results here.</p></div><div class="panelbox"><p class="mute" style="padding:14px 16px;display:flex;gap:8px;align-items:center">${icon("busy", 18)}Running tests…</p></div><div class="panelbox">${results(RUN_FAIL.map((t) => ({ ...t, state: "passed", extra: "" })), "you")}</div></div><div class="stack" style="align-content:start"><div class="panelbox"><div class="results"><p class="sum"><span class="bad">${icon("failed", 20)}1 of 4 tests passed</span></p><p class="bad" style="margin:8px 0;display:flex;gap:8px">${icon("time", 18)}<span>Stopped at the time limit during “pair in the middle”. Look for a loop that never ends.</span></p><ul>${row({ name: "first two numbers", ms: "0.1", state: "passed", extra: "" })}${["pair in the middle", "same value twice", "negative numbers"].map((name) => row({ name, state: "not-run", extra: "" })).join("")}</ul></div></div></div></div></div>
+${["dark", "light"].map((m) => `<div class="set ${m} wide-set"><h4>New result views, ${m}</h4><div class="grid g2"><div class="stack" style="align-content:start"><div class="panelbox">${gettingPython}</div><div class="panelbox">${pythonFailed}</div><div class="panelbox">${sqlError}</div><div class="panelbox flat">${sqlCompare}</div></div><div class="stack" style="align-content:start"><div class="panelbox">${prompts}</div><div class="panelbox pad"><div class="pnone"><p><b>No problems match “graph”.</b></p>${btn("Clear search and filters")}</div></div></div></div></div>`).join("")}
 <div class="set light wide-set"><h4>Messages, light</h4><div class="stack">${notice("bad", "alert", "This link does not work any more. Ask the interviewer for a new one.")}${notice("bad", "alert", "Too many attempts. Wait ten minutes and try again.")}<p class="mute">No interviews yet. Create a room to get an invite link.</p></div></div></div></section>
 
 <section class="band night" id="editor"><div class="in"><h2>Code theme</h2><p class="sub">Warm for structure, one green for strings, one mauve for classes, in both themes. Each person keeps one colour for their cursor, name tag and chat badge.</p>
@@ -146,9 +155,9 @@ ${group("Solo practice", "The same panels as the room, without the second person
 
 <section class="band night" id="adopt"><div class="in"><h2>Adopting it</h2><p class="sub">No app code has changed. These are the files that would, if you approve.</p>
 <div style="margin-top:24px"><table class="files"><thead><tr><th>File</th><th>What changes</th></tr></thead><tbody>${FILES.map(([a, b]) => `<tr><td><code>${a}</code></td><td>${b}</td></tr>`).join("")}</tbody></table></div>
-<h3>The language selector is a separate step</h3><p class="sub">It is a feature, not a restyle. TypeScript is the small one: remove the types, then run it as JavaScript. Python needs a free Python engine (Pyodide) served from your own site, a change to the test runner’s security rules, and a download before the first run.</p>
+<h3>Languages and new kinds of problem</h3><p class="sub">These are features, not a restyle, and are being built separately. The mockups show how they should look. They touch these files.</p>
 <div style="margin-top:14px"><table class="files"><tbody>${LANG_FILES.map(([a, b]) => `<tr><td><code>${a}</code></td><td>${b}</td></tr>`).join("")}</tbody></table></div>
-<h3>Your choices</h3><div class="ask"><div><h3>Logo</h3><p>Two cursors, Shared edge or Lane P. Recommended: Two cursors.</p></div><div><h3>First theme</h3><p>What a new visitor sees: their device’s own setting, always light, or always dark. Recommended: the device’s setting.</p></div><div><h3>Languages</h3><p>JavaScript only for now, add TypeScript, or add TypeScript and Python. Recommended: TypeScript first, Python after.</p></div><div><h3>Room layout</h3><p>Chat under the problem with wider code, or keep today’s three columns. Recommended: chat under the problem.</p></div></div></div></section>
+<h3>Your choices</h3><div class="ask"><div><h3>Logo</h3><p>Two cursors, Shared edge or Lane P. Recommended: Two cursors.</p></div><div><h3>First theme</h3><p>What a new visitor sees: their device’s own setting, always light, or always dark. Recommended: the device’s setting.</p></div><div><h3>Room layout</h3><p>Chat under the problem with wider code, or keep today’s three columns. Recommended: chat under the problem.</p></div></div></div></section>
 </div>
 <div id="one"><div class="host"></div><div class="onebar dark"><a class="btn" href="#mockups">Back to all mockups</a>${flip}</div></div>
 ${Object.entries(screens).map(([id, s]) => `<template id="t-${id}">${s[4]}</template>`).join("\n")}

@@ -19,7 +19,7 @@ After changing anything in `build/`, run `node design/build/build.mjs`. It stops
 
 - Every screen works in both themes. Dark is the default in the CSS; `class="light"` on `<html>` switches everything, code included. New visitors get their device's setting.
 - Theme and code size change only your own screen. Language belongs to the room.
-- The language selector is a design only: the app runs JavaScript today.
+- Languages, the problem picker, SQL tables, the frontend preview and the system design writing area are designs here. The features themselves are built separately.
 - Green and red mean a test result or a problem, nothing else, and always come with a word and an icon.
 - The lit edge is for the video tile only.
 - `line` is for dividers. Buttons and fields use `edge`, which meets the 3:1 minimum.
