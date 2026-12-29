@@ -10,8 +10,9 @@ import { Snapshots } from "./snapshots";
 import { supabase } from "./supabase";
 
 export const COLORS = {
-  interviewer: { color: "#7cc4ff", colorLight: "#7cc4ff33" },
-  candidate: { color: "#f2b84b", colorLight: "#f2b84b33" },
+  // Names, not values: each person sees them in their own theme.
+  interviewer: { color: "var(--person-interviewer)", colorLight: "color-mix(in srgb, var(--person-interviewer) 24%, transparent)" },
+  candidate: { color: "var(--person-candidate)", colorLight: "color-mix(in srgb, var(--person-candidate) 24%, transparent)" },
 } as const;
 
 /** Prevents a paste that would make the document too big to save. */

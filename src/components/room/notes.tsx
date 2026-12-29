@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getNotes, saveNotes } from "@/lib/room-api";
+import { Icon } from "../icons";
 
 /** Rendered only for the interviewer. The database enforces the same rule. */
 export function Notes({ roomId }: { roomId: string }) {
@@ -36,9 +37,9 @@ export function Notes({ roomId }: { roomId: string }) {
   };
 
   return (
-    <div className="flex h-full min-h-60 flex-col p-4">
-      <label htmlFor="notes" className="text-sm font-medium">Private notes</label>
-      <p id="notes-help" className="text-xs text-mute">Only you can read these. The candidate cannot.</p>
+    <div className="flex h-full min-h-60 flex-col p-4 max-lg:group-data-[call=true]:pb-40">
+      <label htmlFor="notes" className="text-sm font-semibold">Private notes</label>
+      <p id="notes-help" className="flex items-center gap-1.5 text-[13px] text-mute"><Icon name="notes" size={16} />Only you can read these. The candidate cannot.</p>
       <textarea id="notes" aria-describedby="notes-help" className="field mt-3 flex-1 resize-none py-2" maxLength={20000}
         disabled={text === null} value={text ?? ""}
         onChange={(e) => {
@@ -48,7 +49,7 @@ export function Notes({ roomId }: { roomId: string }) {
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(save, 800);
         }} />
-      <p role="status" className="mt-1 h-4 text-xs text-mute">{status}</p>
+      <p role="status" className="mt-2 flex h-5 items-center gap-1.5 text-[13px] text-mute">{status === "Saved" && <Icon name="saved" size={16} />}{status}</p>
     </div>
   );
 }

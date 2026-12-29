@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CodeEditor } from "@/components/code-editor";
+import { Icon } from "@/components/icons";
 import { ProblemPanel } from "@/components/problem-panel";
 import { ResultsPanel } from "@/components/results-panel";
+import { TabBar, type Tab } from "@/components/tab-bar";
+import { ViewMenu } from "@/components/view-menu";
 import type { Problem } from "@/lib/problems";
 import { runTests, type RunReport } from "@/lib/runner";
 
@@ -14,6 +17,8 @@ export function Practice({ problem }: { problem: Problem }) {
   const [initial, setInitial] = useState<{ doc: string; version: number } | null>(null);
   const [report, setReport] = useState<RunReport | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>("code"); // phone: one panel at a time
+  const show = (t: Tab) => (tab === t ? "" : "max-lg:hidden");
 
   useEffect(() => {
     // Read after mounting: the server cannot see this browser's storage.
@@ -22,6 +27,7 @@ export function Practice({ problem }: { problem: Problem }) {
   }, [storageKey, problem.starterCode]);
 
   const run = useCallback(async () => {
+    setTab("results");
     setBusy(true);
     setReport(await runTests(code.current, problem.functionName, problem.tests));
     setBusy(false);
@@ -36,37 +42,37 @@ export function Practice({ problem }: { problem: Problem }) {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <header className="flex items-center gap-3 border-b border-line bg-panel px-4 py-2">
-        <Link href="/practice" className="text-sm text-mute hover:text-fg">All problems</Link>
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <header className="flex min-h-15 items-center gap-3 border-b border-line bg-panel pr-2 pl-3.5 md:min-h-14 md:pr-3 md:pl-4">
+        <Link href="/practice" className="flex min-h-11 items-center gap-2 text-sm text-mute hover:text-fg"><Icon name="back" /><span className="max-md:sr-only">All problems</span></Link>
         <div className="ml-auto flex gap-2">
-          <button className="btn" onClick={reset}>Reset code</button>
-          <button className="btn btn-primary" onClick={run} disabled={busy || !initial}>Run tests</button>
+          <ViewMenu size />
+          <button className="btn" onClick={reset}><Icon name="reset" /><span>Reset<span className="max-md:sr-only"> code</span></span></button>
+          <button className="btn btn-primary" onClick={run} disabled={busy || !initial}><Icon name={busy ? "busy" : "run"} /><span>Run<span className="max-md:sr-only"> tests</span></span></button>
         </div>
       </header>
-      <main className="grid flex-1 lg:min-h-0 lg:grid-cols-[minmax(17rem,24rem)_1fr]">
-        <section aria-label="Problem" className="border-line bg-panel max-lg:border-b lg:overflow-y-auto lg:border-r">
+      <main className="grid min-h-0 flex-1 lg:grid-cols-[clamp(17rem,25vw,21.25rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1.9fr)_minmax(0,1fr)]">
+        <section aria-label="Problem" className={`min-h-0 overflow-y-auto border-line bg-panel lg:row-span-2 lg:border-r ${show("problem")}`}>
           <ProblemPanel {...problem} />
         </section>
-        <div className="grid min-w-0 grid-rows-[55dvh_auto] lg:min-h-0 lg:grid-rows-[3fr_2fr]">
-          <div className="min-h-0">
-            {initial && (
-              <CodeEditor
-                key={initial.version}
-                initialDoc={initial.doc}
-                onChange={(doc) => {
-                  code.current = doc;
-                  localStorage.setItem(storageKey, doc);
-                }}
-                onRun={run}
-              />
-            )}
-          </div>
-          <section aria-label="Test results" className="border-t border-line bg-panel lg:overflow-y-auto">
-            <ResultsPanel tests={problem.tests} report={report} busy={busy} />
-          </section>
-        </div>
+        <section aria-label="Code" className={`min-h-0 min-w-0 ${show("code")}`}>
+          {initial && (
+            <CodeEditor
+              key={initial.version}
+              initialDoc={initial.doc}
+              onChange={(doc) => {
+                code.current = doc;
+                localStorage.setItem(storageKey, doc);
+              }}
+              onRun={run}
+            />
+          )}
+        </section>
+        <section aria-label="Test results" className={`min-h-0 overflow-y-auto border-line bg-panel lg:border-t ${show("results")}`}>
+          <ResultsPanel tests={problem.tests} report={report} busy={busy} />
+        </section>
       </main>
+      <TabBar tabs={["problem", "code", "results"]} tab={tab} onChange={setTab} />
     </div>
   );
 }

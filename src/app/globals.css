@@ -1,33 +1,136 @@
 @import "tailwindcss";
+@source not "../../design";
 
-:root { color-scheme: dark; }
+/* The colours live below, once for each theme, so `.dark` also works inside a light page. */
+@theme reference inline {
+  --color-ink: var(--color-ink);
+  --color-panel: var(--color-panel);
+  --color-raised: var(--color-raised);
+  --color-line: var(--color-line);
+  --color-edge: var(--color-edge);
+  --color-fg: var(--color-fg);
+  --color-mute: var(--color-mute);
+  --color-accent: var(--color-accent);
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-ok: var(--color-ok);
+  --color-bad: var(--color-bad);
+  --color-warn: var(--color-warn);
+  --color-interviewer: var(--person-interviewer);
+  --color-candidate: var(--person-candidate);
+  --color-on-person: var(--on-person);
+  --color-mark-a: var(--mark-a);
+  --color-mark-b: var(--mark-b);
+  --shadow-float: var(--shadow-float);
+}
 
 @theme {
-  --color-ink: #0f1216;
-  --color-panel: #161a20;
-  --color-raised: #1e242c;
-  --color-line: #2b333d;
-  --color-fg: #e6e9ed;
-  --color-mute: #98a3b0;
-  --color-accent: #f2b84b;
-  --color-ok: #5cc98a;
-  --color-bad: #f0716a;
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, Consolas, monospace;
+  --radius-control: 10px;
+  --radius-panel: 16px;
+}
+
+@custom-variant light (&:is(.light *));
+
+:root, .dark {
+  color-scheme: dark;
+  --color-ink: #1c1917; /* page and code background */
+  --color-panel: #25211e; /* side panels, headers, cards */
+  --color-raised: #302b27; /* buttons, notices, inline code */
+  --color-line: #3f3934; /* dividers only, never the sole edge of a control */
+  --color-edge: #8a7d70; /* borders of buttons and fields */
+  --color-fg: #faf6ec;
+  --color-mute: #b9ab9d; /* secondary text */
+  --color-accent: #e3bba8; /* selected tab, caret, unread count */
+  --color-primary: #e6d8c8; /* main button */
+  --color-on-primary: #1c1917;
+  --color-ok: #84d8c0;
+  --color-bad: #ff7d6c;
+  --color-warn: #ebc572; /* connection lost, device problems */
+  --person-interviewer: #a9c7d8;
+  --person-candidate: #edc27c;
+  --on-person: #1c1917;
+  --mark-a: #faf6ec;
+  --mark-b: #e3bba8;
+  --code-text: #faf6ec;
+  --code-keyword: #eba98f;
+  --code-function: #f3d3a2;
+  --code-string: #a9cfa0;
+  --code-number: #e7be6a;
+  --code-type: #cdb2da;
+  --code-property: #d9c9b8;
+  --code-operator: #b9ab9d;
+  --code-comment: #a0917f;
+  --code-gutter: #8a7d70;
+  --lit: #faf6ec, #e3bba8 30%, #6a5e54 62%; /* the video tile's edge */
+  --shadow-float: 0 1px 2px rgb(28 25 23 / .3), 0 18px 44px -12px rgb(28 25 23 / .6);
+}
+
+/* On <html>, set before the first paint by the script in layout.tsx. */
+.light {
+  color-scheme: light;
+  --color-ink: #faf6ec;
+  --color-panel: #fffdf8;
+  --color-raised: #f2e9dc;
+  --color-line: #e6d8c8;
+  --color-edge: #8c7d6e;
+  --color-fg: #3a3732;
+  --color-mute: #6a5e54;
+  --color-accent: #8a5546;
+  --color-primary: #3a3732;
+  --color-on-primary: #faf6ec;
+  --color-ok: #0b6a5a;
+  --color-bad: #b3261e;
+  --color-warn: #7a5400;
+  --person-interviewer: #2f6580;
+  --person-candidate: #8a5700;
+  --on-person: #faf6ec;
+  --mark-a: #3a3732;
+  --mark-b: #c79c88;
+  --code-text: #3a3732;
+  --code-keyword: #9a3b22;
+  --code-function: #6e5200;
+  --code-string: #35672f;
+  --code-number: #8f4e00;
+  --code-type: #74438c;
+  --code-property: #5f4f42;
+  --code-operator: #6a5e54;
+  --code-comment: #786a5c;
+  --code-gutter: #8c7d6e;
+  --lit: #c79c88, #8a5546 34%, #b9a593 66%;
+  --shadow-float: 0 1px 2px rgb(58 55 50 / .14), 0 18px 40px -14px rgb(58 55 50 / .38);
 }
 
 body { background: var(--color-ink); color: var(--color-fg); }
 
 @layer components {
-  .btn { @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-line bg-raised px-3 text-sm font-medium text-fg transition-colors hover:border-mute disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply border-accent bg-accent text-ink hover:border-accent hover:bg-accent/90; }
-  .btn-danger { @apply border-bad/60 text-bad hover:border-bad; }
-  .field { @apply min-h-10 w-full rounded-md border border-line bg-ink px-3 text-base text-fg placeholder:text-mute sm:text-sm; }
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control border border-edge bg-raised px-3.5 text-sm font-medium whitespace-nowrap text-fg transition-colors duration-[120ms] hover:border-fg active:bg-line disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-edge md:min-h-9; }
+  .btn-primary { @apply border-primary bg-primary font-semibold text-on-primary hover:border-transparent hover:bg-[color-mix(in_oklab,var(--color-primary)_86%,var(--color-accent))] active:bg-primary; }
+  .btn-danger { @apply border-bad bg-transparent text-bad hover:border-bad hover:bg-bad/14; }
+  .btn-quiet { @apply border-transparent bg-transparent text-mute hover:border-transparent hover:bg-raised hover:text-fg; }
+  .btn-big { @apply min-h-12 px-5.5 text-base; }
+  .btn-square { @apply w-11 px-0 md:w-9; }
+  .field { @apply min-h-11 w-full appearance-none rounded-control border border-edge bg-ink px-3 text-base text-fg placeholder:text-mute placeholder:opacity-100 hover:border-fg disabled:cursor-not-allowed disabled:opacity-60 md:min-h-10 md:text-sm light:bg-panel; }
+  .page-title { @apply text-[2rem] leading-[1.1] font-semibold tracking-[-.02em] md:text-4xl; }
+  /* Marks where the other person is. Used nowhere else in the room. */
+  .tile { @apply rounded-[14px] border border-transparent text-fg shadow-float; background: linear-gradient(var(--color-panel), var(--color-panel)) padding-box, linear-gradient(135deg, var(--lit)) border-box; }
+  .code-size { @apply text-[length:var(--code-size,16px)] md:text-[length:var(--code-size,14px)]; }
+
+  /* Pictures. The browser downloads only the one it shows. */
+  .art-tall { background: url("./art/lanes-tall-dark.webp") center / cover; }
+  .light .art-tall { background-image: url("./art/lanes-tall.webp"); }
+  .art-home { @apply absolute inset-x-0 bottom-0 h-[590px] lg:inset-y-0 lg:left-[46%] lg:h-auto xl:left-[26%]; background: url("./art/lanes-tall-dark.webp") center / cover; mask-image: linear-gradient(transparent, #000 26%); }
+  .light .art-home { background-image: url("./art/lanes-tall.webp"); }
+  @media (width >= 64rem) {
+    .art-home { background: url("./art/lanes-wide-dark.webp") right center / cover; mask-image: linear-gradient(90deg, transparent, #000 22%); }
+    .light .art-home { background-image: url("./art/lanes-wide.webp"); }
+  }
 }
 
 @keyframes name-fade { 60% { opacity: 1; } to { opacity: 0; } }
 
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

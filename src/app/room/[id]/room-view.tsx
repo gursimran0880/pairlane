@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { Icon, Lockup, Mark } from "@/components/icons";
 import { ProblemPanel } from "@/components/problem-panel";
 import { ResultsPanel } from "@/components/results-panel";
 import { Chat } from "@/components/room/chat";
@@ -9,6 +10,8 @@ import { Notes } from "@/components/room/notes";
 import { RoomMenu } from "@/components/room/room-menu";
 import { SharedEditor } from "@/components/room/shared-editor";
 import { VideoCall } from "@/components/room/video-call";
+import { TabBar, type Tab } from "@/components/tab-bar";
+import { ViewMenu } from "@/components/view-menu";
 import { RoomSession } from "@/lib/session";
 import { isConfigured } from "@/lib/supabase";
 
@@ -31,15 +34,12 @@ export function RoomView({ id }: { id: string }) {
 function Message({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <main className="m-auto max-w-md p-6 text-center">
+      <div className="mb-6 flex justify-center"><Lockup /></div>
       <h1 className="text-xl font-semibold">{title}</h1>
       {children && <div className="mt-2 text-mute">{children}</div>}
     </main>
   );
 }
-
-const TABS = ["problem", "code", "results", "chat", "notes"] as const;
-type Tab = (typeof TABS)[number];
-const LABEL: Record<Tab, string> = { problem: "Problem", code: "Code", results: "Results", chat: "Chat", notes: "Notes" };
 
 function Room({ session }: { session: RoomSession }) {
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
@@ -75,44 +75,58 @@ function Room({ session }: { session: RoomSession }) {
   const peerName = peer?.display_name ?? "Guest";
   const unread = tab === "chat" ? 0 : state.messages.slice(seen).filter((m) => m.user_id !== me.user_id).length;
   const show = (t: Tab) => (tab === t ? "" : "max-lg:hidden");
+  const openTab = (t: Tab) => {
+    setTab(t);
+    setSeen(state.messages.length);
+  };
   const run = () => {
     setTab("results");
     void session.run();
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex items-center gap-2 border-b border-line bg-panel px-3 py-2">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{room.title}</p>
-          <p className="flex items-center gap-1.5 truncate text-xs text-mute" data-testid="presence">
-            <span className={`size-2 shrink-0 rounded-full ${state.peerOnline ? "bg-ok" : "bg-line"}`} aria-hidden />
-            {!peer ? "Nobody has joined yet" : `${peerName} is ${state.peerOnline ? "online" : "offline"}`}
+    <div className="group flex h-dvh flex-col overflow-hidden" data-tab={tab} data-call={call.phase !== "idle"}>
+      <header className="flex min-h-15 items-center gap-2 border-b border-line bg-panel pr-2 pl-3.5 md:min-h-14 md:gap-2.5 md:pr-3 md:pl-4">
+        <Mark />
+        <div className="min-w-0 flex-1 md:ml-1">
+          <p className="truncate text-sm leading-[1.35] font-semibold">{room.title}</p>
+          <p className="flex items-center gap-1.5 text-[13px] text-mute" data-testid="presence">
+            <span className={`size-2 shrink-0 rounded-full ${state.peerOnline ? "bg-ok" : "border-[1.5px] border-edge"}`} aria-hidden />
+            <span className="truncate">{!peer ? "Nobody has joined yet" : `${peerName} is ${state.peerOnline ? "online" : "offline"}`}</span>
           </p>
         </div>
-        <span className="hidden text-xs text-mute sm:inline" data-testid="saved">
+        <span className="hidden items-center gap-1.5 text-[13px] text-mute sm:flex md:mr-2" data-testid="saved">
+          {state.save === "saved" && <Icon name="saved" size={16} />}
           {state.save === "saving" ? "Saving…" : state.save === "error" ? "Not saved, retrying" : "Saved"}
         </span>
-        <button className="btn" onClick={() => setMenu(true)}>{host && !peer && !ended ? "Invite" : "Room"}</button>
-        {!ended && call.phase === "idle" && <button className="btn" onClick={() => void session.joinCall()}>Join call</button>}
-        <button className="btn btn-primary" onClick={run} disabled={state.running}><span>Run<span className="max-sm:sr-only"> tests</span></span></button>
+        <ViewMenu size className="max-md:hidden" />
+        <button className="btn max-md:w-11 max-md:px-0" onClick={() => setMenu(true)}>
+          <Icon name={host && !peer && !ended ? "invite" : "room"} /><span className="max-md:sr-only">{host && !peer && !ended ? "Invite" : "Room"}</span>
+        </button>
+        {!ended && call.phase === "idle" && (
+          <button className="btn max-md:w-11 max-md:px-0" onClick={() => void session.joinCall()}><Icon name="join-call" /><span className="max-md:sr-only">Join call</span></button>
+        )}
+        <button className="btn btn-primary" onClick={run} disabled={state.running}>
+          <Icon name={state.running ? "busy" : "run"} /><span>Run<span className="max-md:sr-only"> tests</span></span>
+        </button>
       </header>
 
       {ended ? (
-        <p role="status" className="border-b border-line bg-raised px-4 py-1.5 text-sm">This interview has ended. Code and chat are read-only.</p>
+        <p role="status" className="flex items-start gap-2.5 bg-raised px-4 py-2 text-sm"><Icon name="saved" />This interview has ended. Code and chat are read-only.</p>
       ) : status !== "online" ? (
-        <p role="status" className="border-b border-line bg-raised px-4 py-1.5 text-sm text-accent" data-testid="offline">
+        <p role="status" className="flex items-start gap-2.5 bg-raised px-4 py-2 text-sm text-warn" data-testid="offline">
+          <Icon name={status === "connecting" ? "busy" : "offline"} />
           {status === "connecting" ? "Connecting…" : "Connection lost. Keep typing; your work is kept here and sent when you are back."}
         </p>
       ) : null}
 
-      <main className="grid min-h-0 flex-1 lg:grid-cols-[minmax(16rem,21rem)_1fr_minmax(15rem,18rem)] lg:grid-rows-[3fr_2fr]">
-        <div className={`min-h-0 flex-col border-line bg-panel lg:row-span-2 lg:flex lg:border-r ${tab === "problem" || tab === "notes" ? "flex" : "max-lg:hidden"}`}>
+      <main className="grid min-h-0 flex-1 lg:grid-cols-[clamp(17rem,25vw,21.25rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_minmax(0,.34fr)_minmax(0,.66fr)]">
+        <div className={`min-h-0 flex-col border-line bg-panel lg:flex lg:border-r ${tab === "problem" || tab === "notes" ? "flex" : "max-lg:hidden"}`}>
           {host && (
             <div className="flex border-b border-line max-lg:hidden">
               {(["problem", "notes"] as const).map((t) => (
                 <button key={t} aria-pressed={side === t} onClick={() => setSide(t)}
-                  className={`flex-1 border-b-2 py-2 text-sm ${side === t ? "border-accent" : "border-transparent text-mute hover:text-fg"}`}>{LABEL[t]}</button>
+                  className={`h-10 flex-1 cursor-pointer border-b-2 text-sm font-medium ${side === t ? "border-accent" : "border-transparent text-mute hover:text-fg"}`}>{t === "problem" ? "Problem" : "Notes"}</button>
               ))}
             </div>
           )}
@@ -125,29 +139,18 @@ function Room({ session }: { session: RoomSession }) {
             </section>
           )}
         </div>
-        <section aria-label="Code" className={`min-h-0 min-w-0 ${show("code")}`}>
+        <section aria-label="Code" className={`min-h-0 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 ${show("code")}`}>
           <SharedEditor key={`${room.problem.slug}:${ended}`} session={session} readOnly={ended} />
         </section>
-        <section aria-label="Chat" className={`min-h-0 border-line bg-panel lg:row-span-2 lg:border-l ${show("chat")}`}>
+        <section aria-label="Chat" className={`min-h-0 border-line bg-panel lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:border-t lg:border-r ${show("chat")}`}>
           <Chat session={session} state={state} />
         </section>
-        <section aria-label="Test results" className={`min-h-0 overflow-y-auto border-line bg-panel lg:col-start-2 lg:border-t ${show("results")}`}>
+        <section aria-label="Test results" className={`min-h-0 overflow-y-auto border-line bg-panel lg:col-start-2 lg:row-start-3 lg:border-t ${call.phase === "idle" ? "" : "lg:pr-70"} ${show("results")}`}>
           <ResultsPanel tests={room.problem.tests} report={state.run?.report ?? null} busy={state.running} by={state.run?.by} />
         </section>
       </main>
 
-      <nav aria-label="Panels" className="flex border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {TABS.filter((t) => host || t !== "notes").map((t) => (
-          <button key={t} aria-current={tab === t ? "page" : undefined}
-            onClick={() => {
-              setTab(t);
-              setSeen(state.messages.length);
-            }}
-            className={`min-h-11 flex-1 border-t-2 text-sm ${tab === t ? "border-accent" : "border-transparent text-mute"}`}>
-            {LABEL[t]}{t === "chat" && unread > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 text-xs text-ink">{unread}</span>}
-          </button>
-        ))}
-      </nav>
+      <TabBar tabs={host ? ["problem", "code", "results", "chat", "notes"] : ["problem", "code", "results", "chat"]} tab={tab} onChange={openTab} unread={unread} />
 
       {call.phase !== "idle" && <VideoCall session={session} call={call} peerName={peerName} />}
       {menu && <RoomMenu session={session} state={state} onClose={() => setMenu(false)} />}
