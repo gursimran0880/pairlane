@@ -1,0 +1,31 @@
+# Pairlane design system
+
+Open `index.html` in a browser. It is one self-contained page with the logo options, colours, type, states, icons and every mockup at laptop and phone size. Nothing here is used by the app yet.
+
+| Path | What it is |
+| --- | --- |
+| `index.html` | The page to look at |
+| `tokens.css` | Colours, radii, shadow and motion, ready to replace the `@theme` block in `src/app/globals.css` |
+| `contrast.md` | Every contrast figure |
+| `logo/` | Mark, lockup, single-colour versions, favicon, app icon and the two other concepts |
+| `icons/` | One SVG per icon |
+| `art/` | The two background pictures, drawn by `build/art.mjs` |
+| `fonts/` | Figtree and Geist Mono with their licences |
+| `build/` | Sources |
+
+After changing anything in `build/`, run `node design/build/build.mjs`. It stops with an error if a colour pair falls below its contrast minimum.
+
+## Rules
+
+- Screens with code are dark. Every other page has `class="light"`.
+- Green and red mean a test result or a problem, nothing else, and always come with a word and an icon.
+- The lit edge is for the video tile only.
+- `line` is for dividers. Buttons and fields use `edge`, which meets the 3:1 minimum.
+- Sample names, messages and dates in the mockups are invented. The people are drawings. The test results come from running that code in the live app.
+- Only `ink`, `panel`, `raised`, `line`, `fg`, `mute`, `accent`, `ok` and `bad` exist in the app today. `edge`, `primary`, `on-primary`, `focus` and `warn` are new.
+
+## Before adopting it
+
+Tailwind scans this folder for class names because it sits in the project. Add `@source not "../../design";` to `src/app/globals.css` so none of it reaches the live stylesheet.
+
+Fonts and the wordmark: Figtree and Geist Mono are under the SIL Open Font License 1.1. The wordmark is Figtree SemiBold converted to outlines by `build/wordmark.mjs`.
