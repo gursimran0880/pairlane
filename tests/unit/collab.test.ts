@@ -34,7 +34,9 @@ function server() {
   };
 }
 
-function network(policy: Policy = () => [20]) {
+type PeerUser = { name: string; color: string; colorLight: string } | null;
+
+function network(policy: Policy = () => [20], peerUser: () => PeerUser = () => ({ name: "Trusted name", color: "#fff", colorLight: "#fff3" })) {
   const nodes = new Map<string, { collab: Collab; doc: Y.Doc; awareness: Awareness }>();
   const log: { from: string; message: DocMessage }[] = [];
   const db = server();
@@ -53,7 +55,7 @@ function network(policy: Policy = () => [20]) {
       },
       saveLarge: () => snaps.flush(),
       loadSnapshot: () => snaps.pull(),
-      peerUser: () => ({ name: "Trusted name", color: "#fff", colorLight: "#fff3" }),
+      peerUser,
     });
     nodes.set(id, { collab, doc, awareness });
     collab.connected();
@@ -68,6 +70,22 @@ const SEEDS = Number(process.env.SEEDS ?? 300);
 const random = (seed: number) => () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32);
 
 describe("shared editing", () => {
+  it("shows the other cursor only once their name is known", async () => {
+    let known: PeerUser = null;
+    const net = network(undefined, () => known);
+    const a = net.add("a"), b = net.add("b");
+    b.awareness.setLocalStateField("user", { name: "Forged", color: "red" });
+    b.awareness.setLocalStateField("cursor", { anchor: null, head: null });
+    b.text.insert(0, "x");
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(a.awareness.getStates().has(b.doc.clientID)).toBe(false);
+
+    known = { name: "Cal", color: "#fff", colorLight: "#fff3" };
+    a.collab.sync(); // the session does this when it learns who joined
+    await vi.advanceTimersByTimeAsync(300);
+    expect(a.awareness.getStates().get(b.doc.clientID)?.user.name).toBe("Cal");
+  });
+
   it("shows edits to the other person", async () => {
     const net = network();
     const a = net.add("a"), b = net.add("b");
