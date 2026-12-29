@@ -1,6 +1,6 @@
 # Pairlane design system
 
-Open `index.html` in a browser. It is one self-contained page with the logo options, colours, type, states, icons and every mockup at laptop and phone size. Nothing here is used by the app yet.
+Open `index.html` in a browser. It is one self-contained page with the logo options, colours, type, states, icons and every mockup at laptop and phone size. The app uses this design: its colours are in `src/app/globals.css` and its icons and logo in `src/components/icons.tsx`.
 
 | Path | What it is |
 | --- | --- |
