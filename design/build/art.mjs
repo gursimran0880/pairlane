@@ -21,7 +21,7 @@ const mix = (a, b, k) => a + (b - a) * k;
  * `first(v)` and `second(v)` give each edge's position, left to right, at height v (0 top, 1 bottom).
  * Light rises towards an edge, then drops behind it, like two sheets of paper lying side by side.
  */
-async function draw(name, W, H, { first, second, calm, middle, dark, crisp }) {
+async function draw(name, W, H, { first, second, calm, middle, dark, crisp, peak = 1 }) {
   const px = Buffer.alloc(W * H * 3);
   const aspect = W / H;
   for (let y = 0; y < H; y++) {
@@ -35,8 +35,8 @@ async function draw(name, W, H, { first, second, calm, middle, dark, crisp }) {
       const u = (x / W) * aspect;
       const d1 = (u - e1.at) * e1.cos, d2 = (u - e2.at) * e2.cos;
       const along = Math.min(1, Math.max(0, (u - e1.at) / (e2.at - e1.at)));
-      const a = calm(v) + (1 - calm(v)) * Math.exp(Math.min(0, d1) / 0.16);
-      const b = mix(middle(v), 0.97, along ** 2.2);
+      const a = calm(v) + (peak - calm(v)) * Math.exp(Math.min(0, d1) / (peak < 1 ? 0.1 : 0.16));
+      const b = mix(middle(v), peak < 1 ? 0.88 : 0.97, along ** 2.2);
       const c0 = mix(dark(v), dark(v) + 0.1, Math.exp(-Math.max(0, d2) / 0.3));
       const t = mix(mix(a, b, smooth(-soft1, soft1, d1)), c0, smooth(-soft2, soft2, d2));
       const c = color(t), n = (Math.random() + Math.random() - 1) * 1.6;
@@ -49,7 +49,12 @@ async function draw(name, W, H, { first, second, calm, middle, dark, crisp }) {
 }
 
 const s = (v) => smooth(-0.1, 1.1, v);
+const wide = { first: (v) => 0.98 - 0.42 * s(v), second: (v) => 1.42 - 0.56 * s(v), crisp: [0.86, 0.14] };
+const tall = { first: (v) => 0.44 - 0.46 * s(v), second: (v) => 0.92 - 0.72 * s(v), crisp: [0.62, 0.42] };
 await Promise.all([
+  // Night versions, for the dark theme: the page side is dark too, and only the edges are lit.
+  draw("lanes-wide-dark", 1440, 900, { ...wide, peak: 0.66, calm: () => 0.012, middle: (v) => mix(0.08, 0.26, v), dark: (v) => mix(0.02, 0.2, v) }),
+  draw("lanes-tall-dark", 800, 1000, { ...tall, peak: 0.66, calm: (v) => mix(0.16, 0.012, v), middle: (v) => mix(0.06, 0.24, v), dark: (v) => mix(0.02, 0.2, v) }),
   // Wide: calm ivory on the left for text, near-black on the right for the product.
   draw("lanes-wide", 1440, 900, {
     first: (v) => 0.98 - 0.42 * s(v), second: (v) => 1.42 - 0.56 * s(v),

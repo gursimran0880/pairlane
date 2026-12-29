@@ -3,7 +3,7 @@
 
 export const reference = { ivory: "#FAF6EC", sand: "#E6D8C8", taupe: "#A89A8C", umber: "#3A3732" };
 
-// name: [dark coding room, light pages, role]. Names marked * already exist in globals.css.
+// name: [dark, light, role]. Names marked * already exist in globals.css.
 export const colors = {
   ink:     ["#1C1917", "#FAF6EC", "Page background, code background", true],
   panel:   ["#25211E", "#FFFDF8", "Side panels, header, cards", true],
@@ -21,21 +21,22 @@ export const colors = {
   warn:    ["#EBC572", "#7A5400", "Connection lost, device problems", false],
 };
 
+// name: [dark, light, what it colours]
 export const syntax = {
-  text:     ["#FAF6EC", "Names, punctuation"],
-  keyword:  ["#EBA98F", "function, const, return"],
-  function: ["#F3D3A2", "Function and method names"],
-  string:   ["#A9CFA0", "Strings"],
-  number:   ["#E7BE6A", "Numbers, true, false, null"],
-  type:     ["#CDB2DA", "Classes such as Map"],
-  property: ["#D9C9B8", "Object properties"],
-  operator: ["#B9AB9D", "Operators, brackets"],
-  comment:  ["#A0917F", "Comments"],
-  gutter:   ["#8A7D70", "Line numbers (decorative, 3:1)"],
+  text:     ["#FAF6EC", "#3A3732", "Names, punctuation"],
+  keyword:  ["#EBA98F", "#9A3B22", "function, const, return"],
+  function: ["#F3D3A2", "#6E5200", "Function and method names"],
+  string:   ["#A9CFA0", "#35672F", "Strings"],
+  number:   ["#E7BE6A", "#8F4E00", "Numbers, true, false, null"],
+  type:     ["#CDB2DA", "#74438C", "Classes such as Map"],
+  property: ["#D9C9B8", "#5F4F42", "Object properties"],
+  operator: ["#B9AB9D", "#6A5E54", "Operators, brackets"],
+  comment:  ["#A0917F", "#786A5C", "Comments"],
+  gutter:   ["#8A7D70", "#8C7D6E", "Line numbers (decorative, 3:1)"],
 };
 
-// The two people keep one colour each: cursor, name tag and avatar.
-export const people = { interviewer: "#A9C7D8", candidate: "#EDC27C" };
+// The two people keep one hue each: cursor, name tag and chat badge.
+export const people = { interviewer: ["#A9C7D8", "#2F6580"], candidate: ["#EDC27C", "#8A5700"], "on-person": ["#1C1917", "#FAF6EC"] };
 
 const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -61,13 +62,17 @@ export const pairs = [
 
 export function contrast() {
   const rows = [];
-  for (const [theme, i] of [["Dark room", 0], ["Light pages", 1]])
+  for (const [theme, i] of [["Dark", 0], ["Light", 1]])
     for (const [fg, bgs, min, what] of pairs)
       rows.push({ theme, what, fg, min, values: bgs.map((bg) => ({ bg, ratio: ratio(colors[fg][i], colors[bg][i]) })) });
-  for (const [name, [hex, what]] of Object.entries(syntax))
-    rows.push({ theme: "Code", what, fg: name, min: name === "gutter" ? 3 : 4.5, values: [{ bg: "ink", ratio: ratio(hex, colors.ink[0]) }] });
-  for (const [name, hex] of Object.entries(people))
-    rows.push({ theme: "Code", what: `Name tag, dark text on ${name}`, fg: "ink", min: 4.5, values: [{ bg: name, ratio: ratio(colors.ink[0], hex) }] });
+  for (const [theme, i] of [["Dark code", 0], ["Light code", 1]]) {
+    for (const [name, c] of Object.entries(syntax))
+      rows.push({ theme, what: c[2], fg: name, min: name === "gutter" ? 3 : 4.5, values: [{ bg: "ink", ratio: ratio(c[i], colors.ink[i]) }] });
+    for (const name of ["interviewer", "candidate"]) {
+      rows.push({ theme, what: `Name on the ${name}'s tag`, fg: "on-person", min: 4.5, values: [{ bg: name, ratio: ratio(people["on-person"][i], people[name][i]) }] });
+      rows.push({ theme, what: `The ${name}'s cursor`, fg: name, min: 3, values: [{ bg: "ink", ratio: ratio(people[name][i], colors.ink[i]) }] });
+    }
+  }
   return rows;
 }
 
