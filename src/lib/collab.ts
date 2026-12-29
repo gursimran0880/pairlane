@@ -29,7 +29,7 @@ type Options = {
   saveLarge: () => Promise<void>;
   loadSnapshot: () => Promise<void>;
   /** Replaces whatever name and color the other side claims. */
-  peerUser: () => { name: string; color: string; colorLight: string };
+  peerUser: () => { name: string; color: string; colorLight: string } | null;
 };
 
 /**
@@ -114,8 +114,12 @@ export class Collab {
   }
 
   private applyCursor(encoded: string) {
+    // The editor never redraws a cursor label for a new name alone, so wait until
+    // the name is known. The session then syncs, which brings the cursor again.
+    const user = this.o.peerUser();
+    if (!user) return;
     const safe = modifyAwarenessUpdate(fromBase64(encoded), (state: { cursor?: unknown } | null) =>
-      state && { cursor: state.cursor ?? null, user: this.o.peerUser() },
+      state && { cursor: state.cursor ?? null, user },
     );
     applyAwarenessUpdate(this.o.awareness, safe, this);
   }
@@ -162,7 +166,7 @@ export class Collab {
     this.o.send({ t: "edit", n: ++this.sent, u: encoded, a: cursor ? this.cursor() : undefined });
   }
 
-  private sync() {
+  sync() {
     // A burst of gaps needs one repair, not one per gap.
     if (performance.now() - this.lastSync < 500) {
       this.checkTimer ??= setTimeout(() => {

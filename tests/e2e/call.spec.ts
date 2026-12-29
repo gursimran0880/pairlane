@@ -77,6 +77,34 @@ test("the call recovers when one person refreshes", async () => {
   await Promise.all([phase(host, "connected"), phase(guest, "connected")]);
 });
 
+/** Makes WebRTC as slow as it can be on a weak or busy device. */
+const slowDown = (page: Page, ms: number) => page.evaluate((ms) => {
+  const pc = RTCPeerConnection.prototype;
+  const wait = () => new Promise((r) => setTimeout(r, ms));
+  type Step = (this: RTCPeerConnection, d?: RTCLocalSessionDescriptionInit) => Promise<void>;
+  const local = pc.setLocalDescription as Step, remote = pc.setRemoteDescription as Step;
+  pc.setLocalDescription = async function (this: RTCPeerConnection, d?: RTCLocalSessionDescriptionInit) { await wait(); return local.call(this, d); };
+  pc.setRemoteDescription = async function (this: RTCPeerConnection, d?: RTCLocalSessionDescriptionInit) { await wait(); return remote.call(this, d); };
+}, ms);
+
+test("slow devices still connect", async () => {
+  const { host, guest } = p;
+  await Promise.all([slowDown(host, 3200), slowDown(guest, 3200)]);
+  await Promise.all([joinCall(host), joinCall(guest)]);
+  await Promise.all([phase(host, "connected", 40_000), phase(guest, "connected", 40_000)]);
+});
+
+test("leaving while the call is being set up does not break the next one", async () => {
+  const { host, guest } = p;
+  await Promise.all([slowDown(host, 1000), slowDown(guest, 1000)]);
+  await Promise.all([joinCall(host), joinCall(guest)]);
+  await Promise.all([phase(host, "connecting", 20_000), phase(guest, "connecting", 20_000)]);
+  await host.waitForTimeout(500);
+  await Promise.all([host, guest].map((page) => page.getByRole("button", { name: "Leave call" }).click()));
+  await Promise.all([joinCall(host), joinCall(guest)]);
+  await Promise.all([phase(host, "connected", 30_000), phase(guest, "connected", 30_000)]);
+});
+
 test("a blocked direct call says so, and chat and code keep working", async () => {
   const { host, guest } = p;
   // Remove every route candidate, as a strict network would.

@@ -118,7 +118,7 @@ export class RoomSession {
         loadSnapshot: () => this.snapshots!.pull(),
         peerUser: () => {
           const peer = this.state.peer;
-          return { name: peer?.display_name ?? "Guest", ...COLORS[peer?.role ?? "candidate"] };
+          return peer && { name: peer.display_name, ...COLORS[peer.role] };
         },
       });
       this.set({ messages, invite });
@@ -151,6 +151,7 @@ export class RoomSession {
 
   private applyRoom(room: Room, me: Member) {
     const before = this.state.room;
+    const knewPeer = this.state.peer?.user_id;
     const peer = room.members.find((m) => m.user_id !== me.user_id) ?? null;
     this.set({ room, me, peer });
     seedText(this.doc, textKey(room.problem.slug), room.problem.starter_code);
@@ -164,6 +165,8 @@ export class RoomSession {
       this.set({ status: "offline", peerOnline: false });
     } else if (!this.channel || before?.epoch !== room.epoch) {
       this.connect(room, me);
+    } else if (peer && peer.user_id !== knewPeer) {
+      this.collab?.sync();
     }
   }
 

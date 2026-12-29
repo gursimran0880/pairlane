@@ -89,7 +89,7 @@ A call between two different networks connected (see below), but its times were 
 
 ## What has been tested
 
-- 342 unit and database tests, including 300 random patterns of lost, repeated and late messages. (A separate run of 2,000 patterns also passed.)
+- 343 unit and database tests, including 300 random patterns of lost, repeated and late messages. (A separate run of 2,000 patterns also passed.)
 - 21 browser tests against the local stand-in, with Chrome and Edge as the two people: editing, refresh, offline work, chat, roles, a call with real moving video and audible sound from simulated devices, a blocked call, and attempts to escape the code sandbox.
 - The 9 room and call tests also passed against hosted Supabase, on one laptop.
 - All of these also pass on GitHub Actions, where the room, call and database tests run again on a fresh copy of Supabase in Docker.
