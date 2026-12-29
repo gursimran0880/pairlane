@@ -95,8 +95,9 @@ A call between two different networks connected (see below), but its times were 
 - All of these also pass on GitHub Actions, where the room, call and database tests run again on a fresh copy of Supabase in Docker.
 - On the live site: the 10 code sandbox tests in Chrome and Edge, and 5 of the room and call tests.
 - By hand on the live site: a direct call connected between a laptop on home Wi-Fi and a phone on mobile data. One pair of networks, so others may still fail.
+- By hand on the live site: GitHub sign-in, creating a room, a guest joining without an account, and private notes. The notes survived a reload, and the guest's own database access returned none of them.
 
-Not tested yet: GitHub sign-in, whether the daily cleanup deletes old rooms on the live database (its first scheduled run succeeded, but no room was old enough yet), automated tests on a real phone, Safari, and Firefox.
+Not tested yet: whether the daily cleanup deletes old rooms on the live database (its first scheduled run succeeded, but no room was old enough yet), automated tests on a real phone, Safari, and Firefox.
 
 ## Known limits
 
