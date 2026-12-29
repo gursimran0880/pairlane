@@ -8,7 +8,11 @@ import { defineConfig } from "@playwright/test";
 const FAKE = "http://127.0.0.1:54329";
 const real = Boolean(process.env.E2E_REAL || process.env.E2E_BASE_URL);
 const baseURL = process.env.E2E_BASE_URL ?? (real ? "http://localhost:3002" : "http://localhost:3012");
-const media = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"];
+const media = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
+  // Chrome's search for video hardware can stall a call for seconds, depending on
+  // the graphics driver. "slow devices still connect" covers slowness on purpose.
+  "--disable-accelerated-video-encode", "--disable-accelerated-video-decode",
+];
 
 export default defineConfig({
   testDir: "tests/e2e",

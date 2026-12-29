@@ -66,6 +66,11 @@ export class Call {
   private sid = "";
   /** Names the offerer's RTCPeerConnection, so a replaced one is noticed. */
   private link = "";
+  /** The offer last answered, so a repeat of it gets the same answer again. */
+  private answered = "";
+  private offeredAt = 0;
+  /** When both descriptions were last in place. 0 until the first time. */
+  private settledAt = 0;
   private early: RTCIceCandidateInit[] = [];
   private outbox: RTCIceCandidateInit[] = [];
   private outboxTimer: ReturnType<typeof setTimeout> | null = null;
@@ -105,7 +110,7 @@ export class Call {
   leave() {
     this.joinId++;
     if (this.state.phase !== "idle") this.signal({ k: "bye" });
-    this.closePeer();
+    this.abandon();
     this.state.local?.getTracks().forEach((t) => t.stop());
     this.set(IDLE_CALL);
   }
@@ -113,7 +118,7 @@ export class Call {
   /** Try again after a failure. */
   retry() {
     if (this.state.phase !== "failed") return;
-    this.closePeer();
+    this.abandon();
     this.set({ phase: "waiting", metrics: {} });
     this.hello(false);
   }
@@ -185,7 +190,7 @@ export class Call {
     }
     if (!("to" in m) || m.to !== this.me || !this.pc) return;
 
-    if (m.k === "restart" && this.offers) await this.offer(true);
+    if (m.k === "restart" && this.offers) await this.renew();
     if (m.k === "sdp") {
       if (m.sdp.type === "offer" && !this.offers) {
         // If both people joined at once, the offerer may have replaced its
@@ -196,6 +201,11 @@ export class Call {
           this.set({ peerMic, peerCam });
         }
         const pc = this.pc;
+        if (m.sid === this.answered && pc.signalingState === "stable") {
+          // Our answer was lost or slow. Send the same one, now with candidates.
+          this.signal({ k: "sdp", to: from, sid: m.sid, link: this.link, sdp: pc.localDescription!.toJSON() });
+          return;
+        }
         this.link = m.link;
         this.sid = m.sid;
         await pc.setRemoteDescription(m.sdp);
@@ -204,10 +214,16 @@ export class Call {
           await t.sender.replaceTrack(this.track(t.receiver.track.kind));
         }
         await pc.setLocalDescription();
+        if (pc !== this.pc) return;
+        this.answered = this.sid;
+        this.settled();
         this.signal({ k: "sdp", to: from, sid: this.sid, link: this.link, sdp: pc.localDescription!.toJSON() });
         await this.flushEarly();
       } else if (m.sdp.type === "answer" && this.offers && m.sid === this.sid && this.pc.signalingState === "have-local-offer") {
-        await this.pc.setRemoteDescription(m.sdp);
+        const pc = this.pc;
+        await pc.setRemoteDescription(m.sdp);
+        if (pc !== this.pc) return;
+        this.settled();
         await this.flushEarly();
       }
     }
@@ -233,7 +249,7 @@ export class Call {
   /** The other browser vanished from the room. */
   peerLeft(client: string) {
     if (client === this.peer && this.pc && this.pc.connectionState !== "connected") {
-      this.closePeer();
+      this.abandon();
       this.set({ phase: "waiting", metrics: {} });
     }
   }
@@ -304,8 +320,34 @@ export class Call {
 
   private nudge() {
     if (!this.pc || !this.peer) return;
-    if (this.offers) this.work = this.work.then(() => this.offer(true)).catch(() => {});
+    if (this.offers) this.work = this.work.then(() => this.renew()).catch(() => {});
     else this.signal({ k: "restart", to: this.peer });
+  }
+
+  /**
+   * Repeats or restarts an attempt that has not connected yet. A slow device can
+   * need several seconds to answer. A new offer would make that answer useless,
+   * so send the same one again and give a finished exchange time to connect.
+   */
+  private async renew() {
+    const pc = this.pc;
+    if (!pc || !this.peer) return;
+    const now = performance.now();
+    const stale = this.state.phase === "reconnecting" && now - this.offeredAt > 2 * RESEND_MS;
+    if (pc.signalingState === "have-local-offer" && !stale) {
+      this.signal({ k: "sdp", to: this.peer, sid: this.sid, link: this.link, sdp: pc.localDescription!.toJSON() });
+    } else if (this.state.phase === "reconnecting" || now - this.settledAt > RESEND_MS - 500) {
+      await this.offer(true);
+    }
+  }
+
+  /** Both descriptions are in place, so the search for a route starts now. */
+  private settled() {
+    const first = !this.settledAt;
+    this.settledAt = performance.now();
+    if (!first || this.state.phase !== "connecting") return;
+    if (this.limit) clearTimeout(this.limit);
+    this.setLimit(CONNECT_LIMIT_MS);
   }
 
   private async offer(iceRestart = false) {
@@ -314,12 +356,14 @@ export class Call {
     this.sid = crypto.randomUUID();
     if (iceRestart) pc.restartIce();
     await pc.setLocalDescription(await pc.createOffer({ iceRestart }));
+    if (pc !== this.pc) return;
+    this.offeredAt = performance.now();
     this.signal({ k: "sdp", to: this.peer, sid: this.sid, link: this.link, sdp: pc.localDescription!.toJSON() });
   }
 
   private setLimit(ms: number) {
     this.limit = setTimeout(() => {
-      this.closePeer();
+      this.abandon();
       this.set({ phase: "failed", remote: null });
     }, ms);
   }
@@ -331,6 +375,15 @@ export class Call {
     this.resend = this.poll = this.limit = null;
   }
 
+  /**
+   * Ends the attempt from outside the signal queue. A step still running on a
+   * closed connection may never finish, so later signals must not wait for it.
+   */
+  private abandon() {
+    this.closePeer();
+    this.work = Promise.resolve();
+  }
+
   private closePeer() {
     this.clearTimers();
     if (this.outboxTimer) clearTimeout(this.outboxTimer);
@@ -339,6 +392,9 @@ export class Call {
     this.early = [];
     this.sid = "";
     this.link = "";
+    this.answered = "";
+    this.offeredAt = 0;
+    this.settledAt = 0;
     this.peer = null;
     if (this.pc) {
       this.pc.onconnectionstatechange = this.pc.onicecandidate = this.pc.ontrack = null;
