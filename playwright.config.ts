@@ -27,7 +27,7 @@ export default defineConfig({
   metadata: { real },
   projects: [
     { name: "chrome", use: { channel: "chrome" } },
-    { name: "edge", use: { channel: "msedge" }, testMatch: "**/runner.spec.ts" },
+    { name: "edge", use: { channel: "msedge" }, testMatch: ["**/runner.spec.ts", "**/languages.spec.ts"] },
   ],
   webServer: process.env.E2E_BASE_URL ? undefined : real
     ? { command: "npm run dev", url: baseURL, reuseExistingServer: true, timeout: 120_000 }

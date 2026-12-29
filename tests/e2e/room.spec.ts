@@ -74,10 +74,12 @@ test("the host controls the problem, the seat and the ending", async ({ baseURL 
   await expect(host.getByText("Saved", { exact: true }).last()).toBeVisible();
 
   await host.getByRole("button", { name: "Room" }).click();
-  await host.getByRole("combobox", { name: "Problem" }).selectOption("merge-intervals");
+  await host.locator("#problem").click();
+  await host.getByRole("button", { name: /^Merge intervals/ }).click();
   await expect(guest.getByRole("heading", { name: "Merge intervals" })).toBeVisible();
   await expect(code(guest)).toContainText("function mergeIntervals");
-  await host.getByRole("combobox", { name: "Problem" }).selectOption("two-sum");
+  await host.locator("#problem").click();
+  await host.getByRole("button", { name: /^Two sum/ }).click();
   await expect(code(guest)).toContainText("two sum work");
 
   // Removing the candidate locks them out, and their old link is dead.

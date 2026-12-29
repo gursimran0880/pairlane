@@ -42,7 +42,7 @@ test("reports syntax errors, thrown errors and missing functions", async ({ page
   await expect(page.getByTestId("results")).toContainText("TypeError: boom");
   await setCode(page, "const x = 1");
   await run(page);
-  await expect(page.getByTestId("results")).toContainText("Define a function named twoSum.");
+  await expect(page.getByTestId("results")).toContainText("Define twoSum.");
 });
 
 test("untrusted code cannot reach the network, the session or the page", async ({ page }) => {
