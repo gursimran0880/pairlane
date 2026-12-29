@@ -12,9 +12,11 @@ const media = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-st
 
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 60_000,
+  // Each call test runs two browsers with video, which overloads GitHub's small
+  // machines three at a time. The limits inside the tests stay the same everywhere.
+  timeout: process.env.CI ? 120_000 : 60_000,
   expect: { timeout: 10_000 },
-  workers: 3,
+  workers: process.env.CI ? 2 : 3,
   fullyParallel: true,
   reporter: [["list"]],
   use: { baseURL, trace: "retain-on-failure", launchOptions: { args: media } },
