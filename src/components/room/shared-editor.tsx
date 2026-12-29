@@ -10,9 +10,9 @@ import { CodeEditor } from "../code-editor";
 
 const cursors = EditorView.theme({
   // The name shows when the cursor moves, then fades so it does not cover code.
-  ".cm-ySelectionInfo": { opacity: "1", animation: "name-fade 2.5s ease-in forwards", fontFamily: "var(--font-sans)", fontSize: "11px", padding: "1px 5px", borderRadius: "3px", color: "#0f1216", top: "-1.45em" },
+  ".cm-ySelectionInfo": { opacity: "1", animation: "name-fade 2.5s ease-in forwards", fontFamily: "var(--font-sans)", fontSize: "12px", fontWeight: "600", lineHeight: "1.25", padding: "2px 7px", borderRadius: "6px 6px 6px 0", color: "var(--on-person)", top: "-1.55em" },
   ".cm-ySelectionCaretDot": { display: "none" },
-  ".cm-line:first-of-type .cm-ySelectionInfo": { top: "1.35em" },
+  ".cm-line:first-of-type .cm-ySelectionInfo": { top: "1.75em", borderRadius: "0 6px 6px 6px" },
 });
 
 export function SharedEditor({ session, readOnly }: { session: RoomSession; readOnly: boolean }) {

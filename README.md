@@ -104,10 +104,9 @@ A call between two different networks connected (see below), but its times were 
 ## What has been tested
 
 - 353 unit and database tests, including 300 random patterns of lost, repeated and late messages. (A separate run of 2,000 patterns also passed.)
-- 21 browser tests against the local stand-in, with Chrome and Edge as the two people: editing, refresh, offline work, chat, roles, a call with real moving video and audible sound from simulated devices, a blocked call, and attempts to escape the code sandbox.
-- The 9 room and call tests also passed against hosted Supabase, on one laptop.
-- All of these also pass on GitHub Actions, where the room, call and database tests run again on a fresh copy of Supabase in Docker.
-- On the live site: the 10 code sandbox tests in Chrome and Edge, and 5 of the room and call tests.
+- 62 browser tests against the local stand-in, in Chrome and Edge: every problem's reference answer in every language, the language menu and problem list, light and dark themes, phone sizes, editing, refresh, offline work, chat, roles, a call with real moving video and audible sound from simulated devices, a blocked call, and attempts to escape the code sandbox.
+- GitHub Actions runs all of these on every push, and runs the room, call and database tests again on a fresh copy of Supabase in Docker.
+- Before the languages were added: 9 room and call tests against hosted Supabase, on one laptop, and on the live site the 10 code sandbox tests and 5 of the room and call tests.
 - By hand on the live site: a direct call connected between a laptop on home Wi-Fi and a phone on mobile data. One pair of networks, so others may still fail.
 - By hand on the live site: GitHub sign-in, creating a room, a guest joining without an account, and private notes. The notes survived a reload, and the guest's own database access returned none of them.
 
@@ -130,7 +129,7 @@ Not tested yet: whether the daily cleanup deletes old rooms on the live database
 
 ## Next steps
 
-A call relay (TURN), screen sharing, session replay, more languages, scorecards, and group calls.
+A call relay (TURN), screen sharing, session replay, languages that need a server (Java, C++, Go), scorecards, and group calls.
 
 ## Credits
 

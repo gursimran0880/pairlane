@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { Icon } from "@/components/icons";
 import { ProblemPicker } from "@/components/problem-picker";
+import { Select } from "@/components/select";
+import { SiteHeader } from "@/components/site-header";
 import { LANGUAGES, type Language } from "@/lib/problems/types";
 import { createRoom, explainError, listProblems, listRooms, setLanguage, type ProblemInfo } from "@/lib/room-api";
 import { isConfigured, supabase } from "@/lib/supabase";
@@ -19,14 +22,15 @@ export function Rooms() {
   }, []);
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-12">
-      <div className="flex items-center justify-between">
-        <Link href="/" className="text-sm text-mute hover:text-fg">Pairlane</Link>
-        {user && !user.is_anonymous && <button className="text-sm text-mute hover:text-fg" onClick={() => supabase().auth.signOut()}>Sign out</button>}
-      </div>
-      <h1 className="mt-6 text-2xl font-semibold">Your interviews</h1>
-      {user === undefined ? <p className="mt-4 text-mute">Loading…</p> : user && !user.is_anonymous ? <Dashboard user={user} /> : <SignIn />}
-    </main>
+    <>
+      <SiteHeader>
+        {user && !user.is_anonymous && <button className="min-h-11 cursor-pointer text-[15px] font-medium underline-offset-4 hover:underline" onClick={() => supabase().auth.signOut()}>Sign out</button>}
+      </SiteHeader>
+      <main className="mx-auto w-full max-w-[960px] flex-1 px-5 py-4 md:px-6 md:py-8">
+        <h1 className="page-title">Your interviews</h1>
+        {user === undefined ? <p className="mt-4 text-mute">Loading…</p> : user && !user.is_anonymous ? <Dashboard user={user} /> : <SignIn />}
+      </main>
+    </>
   );
 }
 
@@ -37,10 +41,10 @@ function SignIn() {
     if (error) setProblem(explainError(error));
   };
   return (
-    <div className="mt-4">
-      <p className="text-mute">Interviewers sign in so their rooms and private notes are saved. Candidates never need an account.</p>
-      <button className="btn btn-primary mt-6 min-h-11" onClick={signIn} disabled={!isConfigured}>Sign in with GitHub</button>
-      {problem && <p role="alert" className="mt-3 text-sm text-bad">{problem}</p>}
+    <div className="mt-3 max-w-lg">
+      <p className="text-base text-mute">Interviewers sign in so their rooms and private notes are saved. Candidates never need an account.</p>
+      <button className="btn btn-primary btn-big mt-6" onClick={signIn} disabled={!isConfigured}><Icon name="sign-in" />Sign in with GitHub</button>
+      {problem && <p role="alert" className="mt-3 flex gap-2 text-sm text-bad"><Icon name="alert" />{problem}</p>}
     </div>
   );
 }
@@ -81,33 +85,34 @@ function Dashboard({ user }: { user: User }) {
 
   return (
     <>
-      <form onSubmit={create} className="mt-6 grid gap-3 rounded-lg border border-line bg-panel p-4 sm:grid-cols-2">
-        <label className="text-sm font-medium">Title<input name="title" className="field mt-1 font-normal" required maxLength={80} placeholder="Frontend screen" /></label>
-        <div className="text-sm font-medium">
+      <form onSubmit={create} className="mt-5 grid gap-3.5 rounded-panel border border-line bg-panel p-4 md:mt-6 md:grid-cols-[1fr_1fr_11rem_auto] md:items-end md:p-5">
+        <label className="text-sm font-semibold">Title<input name="title" className="field mt-1.5 font-normal md:min-h-11" required maxLength={80} placeholder="Frontend screen" /></label>
+        <div className="min-w-0 text-sm font-semibold">
           <label htmlFor="problem">Problem</label>
-          <div className="mt-1"><ProblemPicker id="problem" problems={problems} value={picked} onPick={setPicked} /></div>
+          <div className="mt-1.5"><ProblemPicker id="problem" className="md:min-h-11" problems={problems} value={picked} onPick={setPicked} /></div>
         </div>
-        <label className="text-sm font-medium">Language
-          <select key={picked?.slug} name="language" className="field mt-1 font-normal">
+        <label className="text-sm font-semibold">Language
+          <Select key={picked?.slug} name="language" className="mt-1.5 font-normal md:min-h-11">
             {picked?.languages.map((l) => <option key={l} value={l}>{LANGUAGES[l]}</option>)}
-          </select>
+          </Select>
         </label>
-        <button className="btn btn-primary min-h-10 sm:self-end" disabled={busy || !picked}>Create room</button>
+        <button className="btn btn-primary md:min-h-11" disabled={busy || !picked}><Icon name="plus" />Create room</button>
       </form>
-      {problem && <p role="alert" className="mt-3 text-sm text-bad">{problem}</p>}
-      {rooms?.length === 0 && <p className="mt-8 text-mute">No interviews yet. Create a room to get an invite link.</p>}
-      <ul className="mt-8 divide-y divide-line">
+      {problem && <p role="alert" className="mt-3 flex gap-2 text-sm text-bad"><Icon name="alert" />{problem}</p>}
+      {rooms?.length === 0 && <p className="mt-7 text-mute">No interviews yet. Create a room to get an invite link.</p>}
+      <ul className={`mt-7 ${rooms?.length ? "border-t border-line" : ""}`}>
         {rooms?.map((r) => {
           const candidate = r.members.find((m) => m.role === "candidate")?.display_name;
           const over = r.status !== "open" || Date.parse(r.expires_at) < openedAt;
           return (
             <li key={r.id}>
-              <Link href={`/room/${r.id}`} className="block py-3 hover:text-accent">
-                <span className="flex justify-between gap-4">
-                  <span className="min-w-0 truncate font-medium">{r.title}</span>
-                  <span className="shrink-0 text-sm text-mute">{over ? "Ended" : "Open"}</span>
+              <Link href={`/room/${r.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 border-b border-line px-1 py-3.5 hover:bg-raised md:grid-cols-[1.2fr_2fr_84px_18px] md:py-4">
+                <span className="truncate text-base font-semibold">{r.title}</span>
+                <span className={`flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-0.5 text-[13px] max-md:row-span-2 md:order-1 md:justify-self-start ${over ? "text-mute" : "text-ok"}`}>
+                  {!over && <span className="size-2 rounded-full bg-ok" />}{over ? "Ended" : "Open"}
                 </span>
-                <span className="text-sm text-mute">{r.problem.title} · {candidate ?? "No candidate yet"} · {new Date(r.created_at).toLocaleDateString()}</span>
+                <Icon name="next" className="order-2 text-mute max-md:hidden" />
+                <span className="truncate text-sm text-mute">{r.problem.title} · {candidate ?? "No candidate yet"} · {new Date(r.created_at).toLocaleDateString()}</span>
               </Link>
             </li>
           );

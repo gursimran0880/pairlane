@@ -21,14 +21,18 @@ async function listener() {
 
 test("finds a problem by category, difficulty and language", async ({ page }) => {
   await page.goto("/practice");
-  await page.getByLabel("Category").selectOption("SQL");
-  await page.getByLabel("Difficulty").selectOption("Hard");
+  await page.getByRole("button", { name: "SQL", exact: true }).click();
+  await page.getByRole("button", { name: "Hard", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("1 problem");
-  await page.getByLabel("Category").selectOption("");
-  await page.getByLabel("Difficulty").selectOption("");
+  // A phone has menus instead of buttons, for the same choice.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.getByRole("combobox", { name: "Category" })).toHaveValue("SQL");
+  await page.getByRole("combobox", { name: "Category" }).selectOption("");
+  await page.getByRole("combobox", { name: "Difficulty" }).selectOption("");
   await page.getByLabel("Search problems").fill("python cache");
   await expect(page.getByRole("status")).toHaveText("1 problem");
   await page.getByRole("link", { name: /Least recently used/ }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "Problem" }).click();
   await expect(page.getByRole("heading", { name: "Least recently used cache" })).toBeVisible();
 });
 
@@ -52,7 +56,7 @@ test("SQL suggests the tables of the problem", async ({ page }) => {
 
 test("each language keeps its own code, and Python runs", async ({ page }) => {
   await page.goto("/practice/two-sum");
-  const language = page.getByLabel("Language");
+  const language = page.getByRole("combobox", { name: "Language" });
   await setCode(page, "// my JavaScript");
   await language.selectOption("typescript");
   await expect(code(page)).toContainText("nums: number[]");
@@ -78,7 +82,7 @@ test("each language keeps its own code, and Python runs", async ({ page }) => {
 
 test("Python stops endless loops, shows the line of an error and starts fresh every time", async ({ page }) => {
   await page.goto("/practice/two-sum");
-  await page.getByLabel("Language").selectOption("python");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("python");
   await setCode(page, "def two_sum(nums, target):\n    while True: pass");
   await run(page);
   await expect(page.getByText("Stopped at the time limit during “first two numbers”")).toBeVisible(loading);
@@ -94,7 +98,7 @@ test("Python cannot reach the network, the session or the page", async ({ page }
   const leak = await listener();
   await page.goto("/practice/two-sum");
   await page.evaluate(() => localStorage.setItem("sb-session", "SECRET-TOKEN"));
-  await page.getByLabel("Language").selectOption("python");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("python");
   await setCode(page, `import js
 from pyodide.ffi import create_proxy
 def attempt(name, fn):
@@ -141,7 +145,7 @@ test("SQL shows the expected and the actual rows", async ({ page }) => {
   await run(page);
   await expect(summary(page)).toHaveText("2 of 3 tests passed", loading);
   await expect(page.getByRole("table")).toContainText("BenChen");
-  await expect(page.getByText("Got: 0 rows")).toBeVisible();
+  await expect(page.getByText("Your result 0 rows")).toBeVisible();
   await setCode(page, "SELEC name");
   await run(page);
   await expect(page.getByTestId("results")).toContainText("syntax error");
@@ -239,9 +243,9 @@ test("two people change the language and the problem together", async ({ baseURL
   test.setTimeout(120_000);
   const { host, guest, errors, close } = await twoPeople(baseURL!);
   // The candidate picks the language, and both write in it.
-  await guest.getByLabel("Language").selectOption("python");
+  await guest.getByRole("combobox", { name: "Language" }).selectOption("python");
   await expect(code(host)).toContainText("def two_sum");
-  await expect(host.getByLabel("Language")).toHaveValue("python");
+  await expect(host.getByRole("combobox", { name: "Language" })).toHaveValue("python");
   await setCode(guest, SOLUTIONS["two-sum"].python!);
   await expect(code(host)).toContainText("enumerate(nums)");
   await guest.getByRole("button", { name: "Run tests" }).click();
@@ -253,6 +257,8 @@ test("two people change the language and the problem together", async ({ baseURL
   await host.locator("#problem").click();
   await host.getByLabel("Search problems").fill("counter");
   await host.getByRole("button", { name: /Counter with limits/ }).click();
+  await expect(code(guest)).toContainText("enumerate(nums)"); // nothing changes until this:
+  await host.getByRole("button", { name: "Use this problem" }).click();
   await expect(host.getByText("Problem changed for both of you.")).toBeVisible();
   await host.getByRole("button", { name: "Close" }).click();
   await expect(code(guest)).toContainText("Remove");
@@ -268,8 +274,9 @@ test("two people change the language and the problem together", async ({ baseURL
   await host.getByRole("button", { name: "Room" }).click();
   await host.locator("#problem").click();
   await host.getByRole("button", { name: /^Two sum/ }).click();
+  await host.getByRole("button", { name: "Use this problem" }).click();
   await host.getByRole("button", { name: "Close" }).click();
-  await guest.getByLabel("Language").selectOption("python");
+  await guest.getByRole("combobox", { name: "Language" }).selectOption("python");
   await expect(code(host)).toContainText("enumerate(nums)");
   expect(errors).toEqual([]);
   await close();

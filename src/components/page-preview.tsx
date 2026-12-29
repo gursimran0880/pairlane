@@ -9,5 +9,5 @@ export function PagePreview({ page }: { page: string }) {
   useEffect(() => {
     void openPage(frame.current!, page);
   }, [page]);
-  return <iframe ref={frame} title="Preview of the page" className="h-72 w-full rounded-md border border-line bg-white" />;
+  return <iframe ref={frame} title="Preview of the page" className="h-72 w-full rounded-control border border-line bg-white lg:h-auto lg:min-h-40 lg:flex-1" />;
 }

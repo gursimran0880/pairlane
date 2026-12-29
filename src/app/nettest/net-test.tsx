@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Icon } from "@/components/icons";
+import { SiteHeader } from "@/components/site-header";
 import { STUN_URLS, classify, type Mapping } from "@/lib/ice";
 
 type Report = { mapping: Mapping; v4: number; v6: number; answered: number; ms: number };
@@ -84,27 +85,29 @@ export function NetTest() {
   }, []);
 
   return (
-    <main className="mx-auto w-full max-w-xl flex-1 px-5 py-12">
-      <Link href="/" className="text-sm text-mute hover:text-fg">Pairlane</Link>
-      <h1 className="mt-6 text-2xl font-semibold">Network test</h1>
-      <p className="mt-2 text-mute">
-        Calls go directly between the two people. This page checks whether your current network allows
-        that. Run it on each network you plan to use. Your address is not shown or stored.
-      </p>
-      <section aria-live="polite" className="mt-8 min-h-44 rounded-lg border border-line bg-panel p-5">
-        {report ? (
-          <>
-            <h2 className="text-lg font-semibold" data-testid="verdict">{EXPLAIN[report.mapping].title}</h2>
-            <p className="mt-1 text-mute">{EXPLAIN[report.mapping].body}</p>
-            <p className="mt-4 font-mono text-sm text-mute" data-testid="detail">
-              {report.mapping} · IPv4 mappings {report.v4} · IPv6 mappings {report.v6} · servers that answered {report.answered} · {report.ms} ms
-            </p>
-          </>
-        ) : (
-          <p className="text-mute">Checking, up to 8 seconds…</p>
-        )}
-      </section>
-      <button className="btn mt-4" onClick={run} disabled={!report}>Test again</button>
-    </main>
+    <>
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-[960px] flex-1 px-5 py-4 md:px-6 md:py-8">
+        <h1 className="page-title">Network test</h1>
+        <p className="mt-2.5 max-w-xl text-base text-mute">
+          Calls go directly between the two people. This page checks whether your current network allows
+          that. Run it on each network you plan to use. Your address is not shown or stored.
+        </p>
+        <section aria-live="polite" className="mt-6 min-h-44 max-w-xl rounded-panel border border-line bg-panel p-5">
+          {report ? (
+            <>
+              <h2 className="text-lg font-semibold" data-testid="verdict">{EXPLAIN[report.mapping].title}</h2>
+              <p className="mt-1 text-mute">{EXPLAIN[report.mapping].body}</p>
+              <p className="mt-4 font-mono text-sm text-mute" data-testid="detail">
+                {report.mapping} · IPv4 mappings {report.v4} · IPv6 mappings {report.v6} · servers that answered {report.answered} · {report.ms} ms
+              </p>
+            </>
+          ) : (
+            <p className="flex items-center gap-2 text-mute"><Icon name="busy" />Checking, up to 8 seconds…</p>
+          )}
+        </section>
+        <button className="btn mt-4" onClick={run} disabled={!report}><Icon name="network" />Test again</button>
+      </main>
+    </>
   );
 }

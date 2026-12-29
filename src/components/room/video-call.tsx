@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CallState } from "@/lib/call";
 import type { RoomSession } from "@/lib/session";
-import { CamIcon, MicIcon } from "../icons";
+import { Icon, type IconName } from "../icons";
 
 function Video({ stream, muted, mirrored, onStarted, className }: {
   stream: MediaStream; muted: boolean; mirrored?: boolean; onStarted?: () => void; className?: string;
@@ -23,8 +23,8 @@ function Video({ stream, muted, mirrored, onStarted, className }: {
       <video ref={ref} autoPlay playsInline muted={muted} onPlaying={onStarted}
         className={`${className} ${mirrored ? "-scale-x-100" : ""}`} />
       {blocked && !muted && (
-        <button className="btn btn-primary absolute inset-0 m-auto h-9 w-fit" onClick={() => ref.current?.play().then(() => setBlocked(false))}>
-          Turn on sound
+        <button className="btn btn-primary absolute inset-0 m-auto h-fit w-fit" onClick={() => ref.current?.play().then(() => setBlocked(false))}>
+          <Icon name="sound" />Turn on sound
         </button>
       )}
     </>
@@ -37,6 +37,8 @@ const MESSAGE: Partial<Record<CallState["phase"], string>> = {
   connecting: "Connecting…",
   reconnecting: "Connection lost. Reconnecting…",
 };
+
+const ICON: Partial<Record<CallState["phase"], IconName>> = { starting: "busy", waiting: "person", connecting: "busy", reconnecting: "busy" };
 
 export function VideoCall({ session, call, peerName }: { session: RoomSession; call: CallState; peerName: string }) {
   const box = useRef<HTMLElement>(null);
@@ -96,21 +98,21 @@ export function VideoCall({ session, call, peerName }: { session: RoomSession; c
       data-rtt-ms={call.metrics.rttMs}
       data-route={call.metrics.route}
       // Starts where it hides the least: over the empty end of the results on a
-      // laptop, and over the top of the code on a phone.
-      className={`fixed z-30 w-44 overflow-hidden rounded-lg border border-line bg-panel shadow-lg shadow-black/40 sm:w-64 ${
-        at ? "" : "top-16 right-3 lg:top-auto lg:right-[19rem] lg:bottom-3"
+      // laptop, and above the tabs (or the message field) on a phone.
+      className={`tile fixed z-30 overflow-hidden md:w-64 ${call.phase === "failed" ? "w-75" : "w-[158px]"} ${
+        at ? "" : "right-2.5 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-lg:group-data-[tab=chat]:bottom-[calc(9rem+env(safe-area-inset-bottom))] lg:right-4 lg:bottom-4"
       }`}
       style={at ? { left: at.x, top: at.y } : undefined}
     >
       {call.phase === "failed" ? (
-        <div role="alert" className="p-3 text-sm" data-testid="call-failed">
-          <p className="font-medium">No direct connection</p>
-          <p className="mt-1 text-mute">
+        <div role="alert" className="p-3.5 text-sm" data-testid="call-failed">
+          <p className="flex items-center gap-2 font-semibold text-warn"><Icon name="no-direct" size={22} />No direct connection</p>
+          <p className="mt-1.5 text-mute">
             One of the two networks blocks direct calls. Chat and code still work. Another network, such as home Wi-Fi, may help.
           </p>
           <div className="mt-3 flex gap-2">
             <button className="btn" onClick={session.retryCall}>Try again</button>
-            <button className="btn" onClick={session.leaveCall}>Close</button>
+            <button className="btn btn-quiet" onClick={session.leaveCall}>Close</button>
           </div>
         </div>
       ) : (
@@ -121,29 +123,33 @@ export function VideoCall({ session, call, peerName }: { session: RoomSession; c
                 className={`h-full w-full object-cover ${showRemote && call.peerCam ? "" : "invisible"}`} />
             )}
             {(!showRemote || !call.peerCam) && (
-              <p role="status" className="absolute inset-0 flex items-center justify-center p-3 text-center text-xs text-mute">
+              <p role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-3 pt-2 pb-5 text-center text-xs leading-tight text-mute md:text-[13px]">
+                <Icon name={ICON[call.phase] ?? "camera-off"} size={20} className="max-md:hidden" />
                 {MESSAGE[call.phase] ?? `${peerName}’s camera is off`}
               </p>
             )}
             {call.local && call.cam && (
-              <div className="absolute right-1.5 bottom-1.5 w-1/4 overflow-hidden rounded border border-line bg-ink">
+              <div className="absolute right-1.5 bottom-1.5 w-[26%] overflow-hidden rounded-[6px] bg-ink ring-1 ring-ink">
                 <Video stream={call.local} muted mirrored className="aspect-video w-full object-cover" />
               </div>
             )}
-            {showRemote && !call.peerMic && (
-              <span className="absolute bottom-1.5 left-1.5 rounded bg-ink/80 px-1.5 py-0.5 text-xs">{peerName} is muted</span>
+            {/* Always light on dark: it sits on a camera picture. */}
+            {showRemote && (
+              <span className="absolute bottom-1.5 left-1.5 flex max-w-[66%] items-center gap-1 rounded-[6px] bg-[rgb(28_25_23/.82)] px-2 py-0.5 text-xs font-medium text-[#faf6ec]">
+                {!call.peerMic && <Icon name="mic-off" size={14} />}<span className="truncate">{call.peerMic ? peerName : `${peerName} is muted`}</span>
+              </span>
             )}
           </div>
-          <div className="flex items-center gap-1 p-1.5">
-            <button className="btn size-9 px-0" onClick={session.toggleMic} aria-pressed={!call.mic}
-              aria-label={call.mic ? "Mute microphone" : "Unmute microphone"}><MicIcon off={!call.mic} /></button>
-            <button className="btn size-9 px-0" onClick={session.toggleCam} aria-pressed={!call.cam}
-              aria-label={call.cam ? "Turn camera off" : "Turn camera on"}><CamIcon off={!call.cam} /></button>
-            <button data-drag className="btn hidden flex-1 cursor-grab px-0 text-xs text-mute sm:flex" onPointerDown={startDrag} onKeyDown={nudge}
-              aria-label="Move the video. Use the arrow keys.">Move</button>
-            <button className="btn btn-danger ml-auto px-2.5" onClick={session.leaveCall} aria-label="Leave call">Leave</button>
+          <div className="flex items-center gap-1 p-1.5 max-md:justify-between md:gap-1.5">
+            <button className="btn btn-square" onClick={session.toggleMic} aria-pressed={!call.mic}
+              aria-label={call.mic ? "Mute microphone" : "Unmute microphone"}><Icon name={call.mic ? "mic" : "mic-off"} /></button>
+            <button className="btn btn-square" onClick={session.toggleCam} aria-pressed={!call.cam}
+              aria-label={call.cam ? "Turn camera off" : "Turn camera on"}><Icon name={call.cam ? "camera" : "camera-off"} /></button>
+            <button data-drag className="btn btn-quiet flex-1 cursor-grab gap-1 px-0 max-md:hidden" onPointerDown={startDrag} onKeyDown={nudge}
+              aria-label="Move the video. Use the arrow keys."><Icon name="move" />Move</button>
+            <button className="btn btn-danger px-2.5 max-md:w-11 max-md:px-0" onClick={session.leaveCall} aria-label="Leave call"><Icon name="leave-call" /><span className="max-md:hidden">Leave</span></button>
           </div>
-          {call.mediaProblem && <p role="alert" className="border-t border-line p-2 text-xs text-accent">{call.mediaProblem}</p>}
+          {call.mediaProblem && <p role="alert" className="border-t border-line p-2 text-xs text-warn">{call.mediaProblem}</p>}
         </>
       )}
     </section>

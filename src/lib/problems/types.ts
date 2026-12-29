@@ -6,7 +6,7 @@ export const LANGUAGES = {
   python: "Python",
   sql: "SQL",
   html: "HTML, CSS and JS",
-  text: "Notes",
+  text: "Written answer",
 } as const;
 export type Language = keyof typeof LANGUAGES;
 
