@@ -6,6 +6,8 @@ Live coding interviews in one browser tab: a two-person video call, chat, and a 
 
 **Live:** https://pairlane-app.vercel.app (choose "Try it now"; no sign-up). See [What has been tested](#what-has-been-tested).
 
+**New to the project?** [How Pairlane works](docs/Pairlane-architecture.pdf) is a 33-page illustrated guide to the whole architecture. It needs no knowledge of programming.
+
 ## The problem
 
 A remote coding interview usually needs three tools: a call, a shared editor and somewhere to run the code. The candidate has to install or sign in to things at the worst possible moment. Pairlane puts all of it behind one link, with no account for the candidate, and costs nothing to run.
@@ -79,6 +81,7 @@ To deploy, import the repository in Vercel, add the same two variables, and add 
 | `npm test` | Unit tests, and security tests that run the real migrations on an in-process Postgres |
 | `npm run test:e2e` | Browser tests in your installed Chrome and Edge, against a local stand-in for Supabase |
 | `npm run measure -- <url>` | Measures calls and keystrokes on a running site |
+| `npm run guide` | Builds the PDF guide again from `docs/guide`, and stops with an error if a text no longer fits |
 
 GitHub Actions runs these, and repeats the security and room tests on the real Supabase services in Docker.
 

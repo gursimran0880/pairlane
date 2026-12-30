@@ -13,6 +13,7 @@
     "db:bundle": "node --experimental-strip-types --no-warnings scripts/bundle-db.mts",
     "e2e:serve": "npm run build && next start -p 3012",
     "measure": "node --experimental-transform-types --no-warnings tests/measure.mts",
+    "guide": "node docs/guide/build.mjs",
     "runtimes": "node --experimental-strip-types --no-warnings scripts/copy-runtimes.mts"
   },
   "dependencies": {
